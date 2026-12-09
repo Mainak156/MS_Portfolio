@@ -2,6 +2,8 @@ import os
 import socket
 import time
 
+import uvicorn
+
 
 os.environ.setdefault(
     "OPENAI_API_KEY",
@@ -67,7 +69,7 @@ if __name__ == "__main__":
 
     if port_is_in_use:
         print(
-            f"Skipping Gradio launch: port {port} is already active "
+            f"Skipping application launch: port {port} is already active "
             "in the Hugging Face Space runner."
         )
         try:
@@ -77,12 +79,13 @@ if __name__ == "__main__":
             pass
     else:
         try:
-            demo.launch(
-                server_name="0.0.0.0",
-                server_port=port,
-                ssr_mode=False,
+            uvicorn.run(
+                app,
+                host="0.0.0.0",
+                port=port,
             )
         except OSError as exc:
             print(
-                f"Skipping Gradio launch: port {port} could not be bound: {exc}"
+                f"Skipping application launch: port {port} could not be bound: "
+                f"{exc}"
             )

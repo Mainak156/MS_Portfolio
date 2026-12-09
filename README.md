@@ -3,8 +3,9 @@ title: Mainak Sen — AI & Systems Storefront
 emoji: 🚀
 colorFrom: yellow
 colorTo: blue
-sdk: gradio
+sdk: docker
 app_file: app.py
+app_port: 7860
 pinned: false
 ---
 
