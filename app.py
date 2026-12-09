@@ -1,28 +1,30 @@
 import os
 import socket
 
+
+try:
+    import spaces
+except ImportError:
+    class _SpacesFallback:
+        @staticmethod
+        def GPU(duration: int = 0):
+            def decorator(func):
+                return func
+
+            return decorator
+
+    spaces = _SpacesFallback()
+
+
 import gradio as gr
 import uvicorn
 
 from app.main import app as fastapi_app
 
 
-try:
-    import spaces
-except ImportError:
-    spaces = None
-
-
-if spaces is not None and hasattr(spaces, "GPU"):
-
-    @spaces.GPU
-    def run_gpu_status_check() -> str:
-        return "ZeroGPU status: ready"
-
-else:
-
-    def run_gpu_status_check() -> str:
-        return "ZeroGPU status: ready"
+@spaces.GPU(duration=15)
+def run_gpu_status_check() -> str:
+    return "ZeroGPU status: ready"
 
 
 with gr.Blocks(title="Mainak Sen — AI & Systems Storefront") as demo:
