@@ -568,3 +568,9 @@ async def reindex(
             status_code=502,
             detail=f"Reindex failed: {exc}",
         ) from exc
+
+
+def attach_storefront_routes(gradio_app: FastAPI) -> FastAPI:
+    """Prepend storefront routes to a Gradio ASGI app."""
+    gradio_app.router.routes[:0] = app.router.routes
+    return gradio_app

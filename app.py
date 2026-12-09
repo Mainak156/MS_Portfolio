@@ -37,8 +37,9 @@ else:
 
 
 import gradio as gr
+from gradio.routes import App as GradioApp
 
-from app.main import app as fastapi_app
+from app.main import app as fastapi_app, attach_storefront_routes
 
 
 with gr.Blocks(title="Mainak Sen — AI & Systems Storefront") as demo:
@@ -61,7 +62,21 @@ with gr.Blocks(title="Mainak Sen — AI & Systems Storefront") as demo:
 
 
 app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
-demo.app = app
+gradio_app = attach_storefront_routes(GradioApp.create_app(demo))
+demo.app = gradio_app
+
+_launch = demo.launch
+
+
+def launch_with_storefront(*args, **kwargs):
+    app_kwargs = dict(kwargs.get("app_kwargs") or {})
+    app_kwargs["lifespan"] = fastapi_app.router.lifespan_context
+    kwargs["_app"] = gradio_app
+    kwargs["app_kwargs"] = app_kwargs
+    return _launch(*args, **kwargs)
+
+
+demo.launch = launch_with_storefront
 
 
 if __name__ == "__main__":
