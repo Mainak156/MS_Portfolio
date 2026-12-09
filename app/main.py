@@ -33,6 +33,7 @@ from app.visitor_store import (
 
 
 logger = logging.getLogger(__name__)
+project_root = Path(__file__).resolve().parent.parent
 
 
 class ChatRequest(BaseModel):
@@ -137,9 +138,9 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title=settings.app_title, lifespan=lifespan)
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory=project_root / "templates")
 
-static_dir = Path(__file__).resolve().parent.parent / "static"
+static_dir = project_root / "static"
 static_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
@@ -154,6 +155,16 @@ def _require_visitor(request: Request) -> dict[str, Any]:
     if visitor is None:
         raise HTTPException(status_code=401, detail="Visitor sign-in required.")
     return visitor
+
+
+def _request_is_https(request: Request) -> bool:
+    forwarded_proto = (
+        request.headers.get("x-forwarded-proto", "")
+        .split(",", 1)[0]
+        .strip()
+        .lower()
+    )
+    return request.url.scheme == "https" or forwarded_proto == "https"
 
 
 @app.post("/api/visitor/login")
@@ -177,15 +188,11 @@ async def visitor_login(
             "session_token": visitor["session_token"],
         }
     )
-    is_https = (
-        request.url.scheme == "https"
-        or request.headers.get("x-forwarded-proto") == "https"
-    )
     response.set_cookie(
         key="visitor_token",
         value=visitor["session_token"],
         httponly=True,
-        secure=is_https,
+        secure=_request_is_https(request),
         samesite="lax",
         max_age=60 * 60 * 24 * 365,
         path="/",

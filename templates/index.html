@@ -333,6 +333,32 @@
       catch (_) { return fallback; }
     };
     const writeStorage = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+    async function apiFetch(path, options = {}) {
+      try {
+        return await fetch(path, {
+          credentials: 'same-origin',
+          ...options
+        });
+      } catch (_) {
+        throw new Error(
+          `Unable to reach the storefront service at ${path}. Check your connection and try again.`
+        );
+      }
+    }
+    async function parseJsonResponse(response, fallbackMessage) {
+      try {
+        return await response.json();
+      } catch (_) {
+        throw new Error(fallbackMessage);
+      }
+    }
+    async function responseError(response, fallbackMessage) {
+      const data = await parseJsonResponse(
+        response,
+        fallbackMessage
+      );
+      return data.detail || fallbackMessage;
+    }
     const authHeaders = () => {
       const pass = readStorage('mainak-visitor-pass', {});
       const headers = {'Content-Type': 'application/json'};
@@ -340,14 +366,15 @@
       return headers;
     };
     async function logVisitorEvent(eventType, detail = '') {
-      const response = await fetch('/api/visitor/event', {
+      const response = await apiFetch('/api/visitor/event', {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({ event_type: eventType, detail })
       });
       if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.detail || 'Could not record visitor activity.');
+        throw new Error(
+          await responseError(response, 'Could not record visitor activity.')
+        );
       }
     }
     let shortlist = readStorage('mainak-shortlist', []);
@@ -600,7 +627,7 @@
     }
 
     async function fallbackChat(query) {
-      const response = await fetch('/api/chat', {
+      const response = await apiFetch('/api/chat', {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({
@@ -611,8 +638,15 @@
           active_item_id: activeItemId
         })
       });
-      if (!response.ok) throw new Error((await response.json()).detail || 'AI concierge unavailable');
-      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(
+          await responseError(response, 'AI concierge unavailable')
+        );
+      }
+      const data = await parseJsonResponse(
+        response,
+        'AI concierge returned an invalid response.'
+      );
       return { text: data.answer || data.response || '', sources: data.sources || [] };
     }
 
@@ -623,7 +657,7 @@
       const answerBody = appendMessage('assistant', 'Thinking…');
       answerBody.textContent = '';
       try {
-        const response = await fetch('/api/chat/stream', {
+        const response = await apiFetch('/api/chat/stream', {
           method: 'POST',
           headers: authHeaders(),
           body: JSON.stringify({
@@ -707,7 +741,7 @@
       button.textContent = 'Generating Tailored Brief…';
       status.textContent = '';
       try {
-        const response = await fetch('/api/checkout/pdf', {
+        const response = await apiFetch('/api/checkout/pdf', {
           method: 'POST',
           headers: authHeaders(),
           body: JSON.stringify({
@@ -719,8 +753,9 @@
           })
         });
         if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.detail || 'PDF generation failed');
+          throw new Error(
+            await responseError(response, 'PDF generation failed')
+          );
         }
         const blob = await response.blob();
         const url = URL.createObjectURL(blob);
@@ -779,7 +814,7 @@
       submit.disabled = true;
       submit.textContent = 'Opening storefront…';
       try {
-        const response = await fetch('/api/visitor/login', {
+        const response = await apiFetch('/api/visitor/login', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           credentials: 'same-origin',
@@ -790,7 +825,10 @@
             visitor_role: document.getElementById('visitor-role').value
           })
         });
-        const data = await response.json();
+        const data = await parseJsonResponse(
+          response,
+          'Visitor sign-in returned an invalid response.'
+        );
         if (!response.ok) throw new Error(data.detail || 'Visitor sign-in failed.');
         savePass({ ...data.visitor, session_token: data.session_token });
       } catch (error) {
@@ -807,11 +845,14 @@
       if (savedPass?.session_token) {
         headers['X-Visitor-Token'] = savedPass.session_token;
       }
-      const response = await fetch('/api/visitor/me', {
+      const response = await apiFetch('/api/visitor/me', {
         headers,
         credentials: 'same-origin'
       });
-      const data = await response.json();
+      const data = await parseJsonResponse(
+        response,
+        'Visitor session check returned an invalid response.'
+      );
       if (response.ok && data.authenticated) {
         savePass(data.visitor);
       } else {
@@ -821,6 +862,8 @@
     initializeVisitor().catch(error => {
       console.error('Visitor session check failed:', error);
       openGate();
+      document.getElementById('visitor-gate-status').textContent =
+        error.message || 'Unable to verify your visitor session.';
     });
     setShortlistButtons();
   </script>
