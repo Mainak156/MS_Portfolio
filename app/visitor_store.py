@@ -106,6 +106,7 @@ def register_or_update_visitor(
     now = _iso_now()
 
     with _database() as connection:
+        connection.execute("BEGIN IMMEDIATE")
         row = connection.execute(
             "SELECT * FROM visitors WHERE contact = ? ORDER BY id LIMIT 1",
             (normalized_contact,),

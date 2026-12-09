@@ -782,6 +782,7 @@
         const response = await fetch('/api/visitor/login', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
+          credentials: 'same-origin',
           body: JSON.stringify({
             name: document.getElementById('visitor-name').value,
             contact: document.getElementById('visitor-contact').value,
@@ -806,7 +807,10 @@
       if (savedPass?.session_token) {
         headers['X-Visitor-Token'] = savedPass.session_token;
       }
-      const response = await fetch('/api/visitor/me', { headers });
+      const response = await fetch('/api/visitor/me', {
+        headers,
+        credentials: 'same-origin'
+      });
       const data = await response.json();
       if (response.ok && data.authenticated) {
         savePass(data.visitor);

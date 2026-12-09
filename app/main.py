@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 from collections.abc import AsyncIterator
@@ -15,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from openai import OpenAI
 from pydantic import BaseModel, Field, field_validator
+from starlette.concurrency import iterate_in_threadpool
 
 from app.config import settings
 from app.data_loader import get_profile_data
@@ -352,24 +354,34 @@ async def chat_stream(request: Request, payload: ChatRequest) -> StreamingRespon
     )
 
     async def event_stream() -> AsyncIterator[str]:
-        if engine is None:
-            yield (
-                "data: "
-                + json.dumps(
-                    {
-                        "error": request.app.state.rag_status.get(
-                            "message",
-                            "AI concierge is unavailable.",
-                        )
-                    }
-                )
-                + "\n\n"
-            )
-            yield "data: [DONE]\n\n"
-            return
+        async def client_disconnected() -> bool:
+            try:
+                return await request.is_disconnected()
+            except (asyncio.CancelledError, GeneratorExit):
+                return True
 
         try:
+            if await client_disconnected():
+                return
+            if engine is None:
+                yield (
+                    "data: "
+                    + json.dumps(
+                        {
+                            "error": request.app.state.rag_status.get(
+                                "message",
+                                "AI concierge is unavailable.",
+                            )
+                        }
+                    )
+                    + "\n\n"
+                )
+                yield "data: [DONE]\n\n"
+                return
+
             sources = engine.retrieve(query=query, top_k=payload.top_k)
+            if await client_disconnected():
+                return
             yield (
                 "data: "
                 + json.dumps(
@@ -389,21 +401,31 @@ async def chat_stream(request: Request, payload: ChatRequest) -> StreamingRespon
                 )
                 + "\n\n"
             )
-            for chunk in engine.stream_answer(
-                query=query,
-                persona=payload.persona,
-                history=payload.history,
-                top_k=payload.top_k,
+            async for chunk in iterate_in_threadpool(
+                engine.stream_answer(
+                    query=query,
+                    persona=payload.persona,
+                    history=payload.history,
+                    top_k=payload.top_k,
+                )
             ):
+                if await client_disconnected():
+                    return
                 yield f"data: {json.dumps({'delta': chunk})}\n\n"
+        except (asyncio.CancelledError, GeneratorExit):
+            return
         except Exception as exc:
+            if await client_disconnected():
+                return
             yield (
                 "data: "
                 + json.dumps({"error": f"AI concierge failed: {exc}"})
                 + "\n\n"
             )
-        finally:
-            yield "data: [DONE]\n\n"
+
+        if await client_disconnected():
+            return
+        yield "data: [DONE]\n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
@@ -462,6 +484,11 @@ async def checkout_pdf(
     )
     profile: ProfileData = request.app.state.profile
     selected = _selected_catalog_items(profile, payload.item_ids)
+    if payload.item_ids and not selected:
+        raise HTTPException(
+            status_code=400,
+            detail="No matching catalog items were found for item_ids.",
+        )
     ai_summary = ""
     if payload.generate_ai_pitch:
         try:
