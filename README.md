@@ -119,6 +119,17 @@ The server will then be available at `http://127.0.0.1:8000`; interactive API do
 
 ---
 
+## Deploy Live on Hugging Face Spaces (Free Forever)
+
+1. Go to [huggingface.co/new-space](https://huggingface.co/new-space), choose a unique Space name, select **Docker** as the SDK, and create the Space.
+2. Link the new Space to this repository or push this repository to its Git remote. The included `Dockerfile` runs the FastAPI app on port `7860`.
+3. In the Space, open **Settings → Variables and secrets** and add `NVIDIA_API_KEY` and `ADMIN_KEY` as secrets. Use a strong, unique value for `ADMIN_KEY`.
+4. Wait for the build to finish, then open the Space URL. Hugging Face HTTPS is detected automatically for secure visitor cookies.
+
+The Space's Docker runtime is free; NVIDIA Build remains on its free tier when the configured API key has free-tier access.
+
+---
+
 ## Design & Engineering Standards
 
 - **Dark editorial-engineering aesthetic:** Deep slate/charcoal surfaces, warm champagne or crisp cyan accents, clean typography, generous spacing, and no visual clutter.

@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     nvidia_embed_model: str = "nvidia/nemotron-3.5-embed-1b"
     chroma_persist_dir: str = "data/chroma_db"
     exports_dir: str = "exports"
+    visitor_db_path: str = "data/visitors.db"
+    admin_key: str = ""
     app_title: str = "Mainak Sen — AI & Systems Storefront"
 
     def model_post_init(self, __context: object) -> None:

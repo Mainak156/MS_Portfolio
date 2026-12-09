@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -149,6 +148,7 @@ def _require_visitor(request: Request) -> dict[str, Any]:
 
 @app.post("/api/visitor/login")
 async def visitor_login(
+    request: Request,
     payload: VisitorLoginRequest,
 ) -> JSONResponse:
     visitor = register_or_update_visitor(
@@ -167,11 +167,15 @@ async def visitor_login(
             "session_token": visitor["session_token"],
         }
     )
+    is_https = (
+        request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto") == "https"
+    )
     response.set_cookie(
         key="visitor_token",
         value=visitor["session_token"],
         httponly=True,
-        secure=False,
+        secure=is_https,
         samesite="lax",
         max_age=60 * 60 * 24 * 365,
         path="/",
@@ -204,7 +208,7 @@ async def admin_visitors(
     request: Request,
     key: str | None = Query(default=None),
 ) -> dict[str, Any]:
-    admin_key = os.getenv("ADMIN_KEY", "").strip()
+    admin_key = settings.admin_key.strip()
     if admin_key:
         if key != admin_key:
             raise HTTPException(status_code=403, detail="Admin key is invalid.")

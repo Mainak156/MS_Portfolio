@@ -1,0 +1,10 @@
+msportfolioenv/
+.venv/
+venv/
+.env
+.git/
+__pycache__/
+*.pyc
+data/chroma_db/
+data/visitors.db
+exports/
