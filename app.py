@@ -1,4 +1,5 @@
 import os
+import socket
 
 
 os.environ.setdefault(
@@ -50,8 +51,24 @@ demo.app = app
 
 
 if __name__ == "__main__":
-    demo.launch(
-        server_name="0.0.0.0",
-        server_port=int(os.getenv("PORT", "7860")),
-        ssr_mode=False,
-    )
+    port = int(os.getenv("PORT", "7860"))
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.25)
+        port_is_in_use = sock.connect_ex(("127.0.0.1", port)) == 0
+
+    if port_is_in_use:
+        print(
+            f"Skipping Gradio launch: port {port} is already active "
+            "in the Hugging Face Space runner."
+        )
+    else:
+        try:
+            demo.launch(
+                server_name="0.0.0.0",
+                server_port=port,
+                ssr_mode=False,
+            )
+        except OSError as exc:
+            print(
+                f"Skipping Gradio launch: port {port} could not be bound: {exc}"
+            )
