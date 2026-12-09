@@ -1,3 +1,13 @@
+---
+title: Mainak Sen — AI & Systems Storefront
+emoji: 🚀
+colorFrom: yellow
+colorTo: blue
+sdk: gradio
+app_file: app.py
+pinned: false
+---
+
 # Mainak Sen — AI & Systems Portfolio Storefront
 
 **B.Tech CSE (AI & ML) student at SRM Institute of Science and Technology (`2027`, CGPA `9.42/10`)**, focused on Retrieval-Augmented Generation (RAG), Agentic AI guardrails, applied NLP/ML, and backend/data systems.
@@ -121,12 +131,12 @@ The server will then be available at `http://127.0.0.1:8000`; interactive API do
 
 ## Deploy Live on Hugging Face Spaces (Free Forever)
 
-1. Go to [huggingface.co/new-space](https://huggingface.co/new-space), choose a unique Space name, select **Docker** as the SDK, and create the Space.
-2. Link the new Space to this repository or push this repository to its Git remote. The included `Dockerfile` runs the FastAPI app on port `7860`.
+1. Open the existing [Mainak Sen portfolio Space](https://huggingface.co/spaces/MainakSen/mainak-portfolio), or create it with the **Gradio** SDK and `app.py` as the app file.
+2. Select **CPU Basic** free hardware for the Space.
 3. In the Space, open **Settings → Variables and secrets** and add `NVIDIA_API_KEY` and `ADMIN_KEY` as secrets. Use a strong, unique value for `ADMIN_KEY`.
-4. Wait for the build to finish, then open the Space URL. Hugging Face HTTPS is detected automatically for secure visitor cookies.
+4. Push this repository to the Space's Git remote and wait for the build to finish. The app runs on port `7860`, mounts the status view at `/gradio`, and keeps the storefront at `/`.
 
-The Space's Docker runtime is free; NVIDIA Build remains on its free tier when the configured API key has free-tier access.
+The Space's CPU Basic hardware is free; NVIDIA Build remains on its free tier when the configured API key has free-tier access.
 
 ---
 
