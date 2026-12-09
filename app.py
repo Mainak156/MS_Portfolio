@@ -50,6 +50,14 @@ app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 demo.app = app
 
 
+try:
+    from spaces import zero
+
+    zero.startup()
+except Exception as exc:
+    print(f"ZeroGPU startup registration unavailable: {exc}")
+
+
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "7860"))
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
