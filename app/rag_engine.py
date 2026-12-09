@@ -47,15 +47,13 @@ class PortfolioRAGEngine:
 
     def __init__(self) -> None:
         api_key = settings.nvidia_api_key.strip()
-        if not api_key:
-            raise ValueError(
-                "NVIDIA_API_KEY is missing or empty. "
-                "Set it before initializing the RAG engine."
+        self.client = (
+            OpenAI(
+                api_key=api_key,
+                base_url=settings.nvidia_base_url,
             )
-
-        self.client = OpenAI(
-            api_key=api_key,
-            base_url=settings.nvidia_base_url,
+            if api_key
+            else None
         )
         self.chroma_client = chromadb.PersistentClient(
             path=settings.chroma_persist_dir
@@ -71,6 +69,8 @@ class PortfolioRAGEngine:
         *,
         input_type: str,
     ) -> list[list[float]]:
+        if self.client is None:
+            raise RuntimeError("NVIDIA_API_KEY is missing or empty.")
         response = self.client.embeddings.create(
             input=texts,
             model=settings.nvidia_embed_model,
@@ -91,6 +91,8 @@ class PortfolioRAGEngine:
         return embeddings
 
     def _embed_query(self, query: str) -> list[float]:
+        if self.client is None:
+            raise RuntimeError("NVIDIA_API_KEY is missing or empty.")
         response = self.client.embeddings.create(
             input=query,
             model=settings.nvidia_embed_model,
@@ -117,6 +119,8 @@ class PortfolioRAGEngine:
 
     def index_knowledge_base(self, force_reindex: bool = False) -> dict[str, int]:
         """Build and persist the portfolio knowledge base."""
+        if self.client is None:
+            raise RuntimeError("NVIDIA_API_KEY is missing or empty.")
         if force_reindex:
             self._recreate_collection()
 
@@ -187,6 +191,8 @@ class PortfolioRAGEngine:
             raise ValueError("query must be a non-empty string.")
         if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k <= 0:
             raise ValueError("top_k must be a positive integer.")
+        if self.client is None or self.collection.count() == 0:
+            return []
 
         query_embedding = self._embed_query(query)
         category = category_filter.strip() if category_filter else None
@@ -353,6 +359,15 @@ class PortfolioRAGEngine:
     ) -> dict[str, Any]:
         """Answer a portfolio question using retrieved grounded context."""
         sources = self.retrieve(query=query, top_k=top_k)
+        if self.client is None:
+            return {
+                "answer": (
+                    "The AI concierge is unavailable because NVIDIA_API_KEY "
+                    "is not configured."
+                ),
+                "sources": [],
+                "model": settings.nvidia_chat_model,
+            }
         context_lines = [
             (
                 f"[Source ID: {source['id']} | "
@@ -383,9 +398,11 @@ class PortfolioRAGEngine:
             messages=messages,
             stream=False,
         )
-        answer = response.choices[0].message.content
-        if answer is None:
-            answer = ""
+        answer = ""
+        if response.choices:
+            answer = response.choices[0].message.content or ""
+        if not answer.strip():
+            answer = "The AI concierge returned an empty response. Please try again."
 
         return {
             "answer": answer,
@@ -408,18 +425,29 @@ class PortfolioRAGEngine:
         top_k: int = 5,
     ) -> Iterator[str]:
         """Stream a grounded answer as text deltas."""
+        if self.client is None:
+            yield (
+                "The AI concierge is unavailable because NVIDIA_API_KEY "
+                "is not configured."
+            )
+            return
+
         messages = self._messages(query, persona, history, top_k)
         response = self.client.chat.completions.create(
             model=settings.nvidia_chat_model,
             messages=messages,
             stream=True,
         )
+        yielded = False
         for chunk in response:
             if not chunk.choices:
                 continue
             delta = chunk.choices[0].delta.content
             if delta:
+                yielded = True
                 yield delta
+        if not yielded:
+            yield "The AI concierge returned an empty response. Please try again."
 
 
 if __name__ == "__main__":

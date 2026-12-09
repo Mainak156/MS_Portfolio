@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -29,6 +30,9 @@ from app.visitor_store import (
     register_or_update_visitor,
     verify_session,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 class ChatRequest(BaseModel):
@@ -104,7 +108,13 @@ def _safe_status(error: Exception | None = None) -> dict[str, Any]:
 
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-    init_visitor_db()
+    application.state.visitor_store_error = None
+    try:
+        init_visitor_db()
+    except Exception as exc:
+        application.state.visitor_store_error = str(exc)
+        logger.exception("Visitor database initialization failed; continuing startup.")
+
     profile = get_profile_data()
     application.state.profile = profile
     application.state.rag_engine = None

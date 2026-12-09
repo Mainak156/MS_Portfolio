@@ -1,4 +1,5 @@
 import os
+import socket
 
 import gradio as gr
 import uvicorn
@@ -17,11 +18,32 @@ with gr.Blocks(title="Mainak Sen — AI & Systems Storefront") as demo:
 app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 
 
-if __name__ == "__main__":
+def _port_is_available(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        try:
+            sock.bind(("0.0.0.0", port))
+        except OSError:
+            return False
+    return True
+
+
+def run() -> None:
+    port = int(os.getenv("PORT", "7860"))
+    if not _port_is_available(port):
+        print(
+            f"Skipping uvicorn bind: port {port} is already in use "
+            "by the managed Space runner."
+        )
+        return
+
     uvicorn.run(
         app,
         host="0.0.0.0",
-        port=int(os.getenv("PORT", "7860")),
+        port=port,
         proxy_headers=True,
         forwarded_allow_ips="*",
     )
+
+
+if __name__ == "__main__":
+    run()
