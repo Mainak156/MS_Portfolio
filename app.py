@@ -7,6 +7,19 @@ import uvicorn
 from app.main import app as fastapi_app
 
 
+try:
+    import spaces
+except ImportError:
+    spaces = None
+
+
+if spaces is not None and hasattr(spaces, "GPU"):
+
+    @spaces.GPU
+    def _zerogpu_health_probe() -> str:
+        return "ok"
+
+
 with gr.Blocks(title="Mainak Sen — AI & Systems Storefront") as demo:
     gr.Markdown(
         "# Mainak Sen — AI & Systems Storefront\n\n"
