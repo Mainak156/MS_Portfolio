@@ -1,8 +1,4 @@
 import os
-import socket
-import sys
-import time
-import traceback
 
 
 os.environ.setdefault(
@@ -80,35 +76,11 @@ demo.launch = launch_with_storefront
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", "7860"))
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.settimeout(0.25)
-        port_is_in_use = sock.connect_ex(("127.0.0.1", port)) == 0
+    if spaces_available:
+        spaces.zero.startup()
 
-    if port_is_in_use:
-        print(
-            f"Skipping application launch: port {port} is already active "
-            "in the Hugging Face Space runner."
-        )
-        if spaces_available:
-            try:
-                spaces.zero.startup()
-            except Exception:
-                traceback.print_exc(file=sys.stderr)
-        try:
-            while True:
-                time.sleep(3600)
-        except (KeyboardInterrupt, SystemExit):
-            pass
-    else:
-        try:
-            demo.launch(
-                server_name="0.0.0.0",
-                server_port=port,
-                ssr_mode=False,
-            )
-        except OSError as exc:
-            print(
-                f"Skipping application launch: port {port} could not be bound: "
-                f"{exc}"
-            )
+    demo.launch(
+        server_name="0.0.0.0",
+        server_port=int(os.getenv("PORT", "7860")),
+        ssr_mode=False,
+    )
