@@ -1,6 +1,12 @@
 import os
 
 
+os.environ.setdefault(
+    "OPENAI_API_KEY",
+    os.getenv("NVIDIA_API_KEY") or "hf-space-placeholder-key",
+)
+
+
 try:
     import spaces
 except ImportError:
@@ -47,4 +53,5 @@ if __name__ == "__main__":
     demo.launch(
         server_name="0.0.0.0",
         server_port=int(os.getenv("PORT", "7860")),
+        ssr_mode=False,
     )
