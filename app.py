@@ -1,6 +1,8 @@
 import os
 import socket
+import sys
 import time
+import traceback
 
 
 os.environ.setdefault(
@@ -16,21 +18,27 @@ except ImportError:
         @staticmethod
         def GPU(duration: int = 0):
             def decorator(func):
+                func.__spaces_gpu_duration__ = duration
                 return func
 
             return decorator
 
+        class _ZeroFallback:
+            @staticmethod
+            def startup() -> None:
+                return None
+
+        zero = _ZeroFallback()
+
     spaces = _SpacesFallback()
+    spaces_available = False
+else:
+    spaces_available = True
 
 
 import gradio as gr
 
 from app.main import app as fastapi_app
-
-
-@spaces.GPU(duration=15)
-def run_gpu_status_check() -> str:
-    return "ZeroGPU status: ready"
 
 
 with gr.Blocks(title="Mainak Sen — AI & Systems Storefront") as demo:
@@ -41,6 +49,11 @@ with gr.Blocks(title="Mainak Sen — AI & Systems Storefront") as demo:
     )
     gpu_status = gr.Markdown("ZeroGPU status: idle")
     gpu_check_button = gr.Button("Check ZeroGPU status")
+
+    @spaces.GPU(duration=15)
+    def run_gpu_status_check() -> str:
+        return "ZeroGPU status: ready"
+
     gpu_check_button.click(
         fn=run_gpu_status_check,
         outputs=gpu_status,
@@ -49,14 +62,6 @@ with gr.Blocks(title="Mainak Sen — AI & Systems Storefront") as demo:
 
 app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
 demo.app = app
-
-
-try:
-    from spaces import zero
-
-    zero.startup()
-except Exception as exc:
-    print(f"ZeroGPU startup registration unavailable: {exc}")
 
 
 if __name__ == "__main__":
@@ -70,6 +75,11 @@ if __name__ == "__main__":
             f"Skipping application launch: port {port} is already active "
             "in the Hugging Face Space runner."
         )
+        if spaces_available:
+            try:
+                spaces.zero.startup()
+            except Exception:
+                traceback.print_exc(file=sys.stderr)
         try:
             while True:
                 time.sleep(3600)
