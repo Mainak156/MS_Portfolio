@@ -10,6 +10,7 @@ COPY data/ data/
 COPY templates/ templates/
 COPY static/ static/
 COPY README.md README.md
+COPY app.py app.py
 
 RUN mkdir -p /app/data/chroma_db /app/exports \
     && chmod -R 777 /app/data /app/exports
@@ -21,4 +22,4 @@ ENV PYTHONUNBUFFERED=1 \
 
 EXPOSE 7860
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860} --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["python", "app.py"]

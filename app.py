@@ -1,5 +1,6 @@
 import os
 import socket
+import time
 
 
 os.environ.setdefault(
@@ -69,6 +70,11 @@ if __name__ == "__main__":
             f"Skipping Gradio launch: port {port} is already active "
             "in the Hugging Face Space runner."
         )
+        try:
+            while True:
+                time.sleep(3600)
+        except (KeyboardInterrupt, SystemExit):
+            pass
     else:
         try:
             demo.launch(
