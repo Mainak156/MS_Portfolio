@@ -2,8 +2,6 @@ import os
 import socket
 import time
 
-import uvicorn
-
 
 os.environ.setdefault(
     "OPENAI_API_KEY",
@@ -79,10 +77,10 @@ if __name__ == "__main__":
             pass
     else:
         try:
-            uvicorn.run(
-                app,
-                host="0.0.0.0",
-                port=port,
+            demo.launch(
+                server_name="0.0.0.0",
+                server_port=port,
+                ssr_mode=False,
             )
         except OSError as exc:
             print(
