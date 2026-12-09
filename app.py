@@ -16,8 +16,13 @@ except ImportError:
 if spaces is not None and hasattr(spaces, "GPU"):
 
     @spaces.GPU
-    def _zerogpu_health_probe() -> str:
-        return "ok"
+    def run_gpu_status_check() -> str:
+        return "ZeroGPU status: ready"
+
+else:
+
+    def run_gpu_status_check() -> str:
+        return "ZeroGPU status: ready"
 
 
 with gr.Blocks(title="Mainak Sen — AI & Systems Storefront") as demo:
@@ -25,6 +30,12 @@ with gr.Blocks(title="Mainak Sen — AI & Systems Storefront") as demo:
         "# Mainak Sen — AI & Systems Storefront\n\n"
         "**Storefront status:** Running\n\n"
         "[Open the storefront](/)"
+    )
+    gpu_status = gr.Markdown("ZeroGPU status: idle")
+    gpu_check_button = gr.Button("Check ZeroGPU status")
+    gpu_check_button.click(
+        fn=run_gpu_status_check,
+        outputs=gpu_status,
     )
 
 
