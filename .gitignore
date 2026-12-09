@@ -20,6 +20,7 @@ dist/
 
 # Runtime vector database and generated exports
 data/chroma_db/
+data/visitors.db
 exports/
 
 # Editor and OS clutter

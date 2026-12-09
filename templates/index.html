@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Mainak Sen's engineering life, presented as a curated AI and systems storefront.">
+  <title>Mainak Sen — Log Into My Life</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0F17'/%3E%3Cpath d='M14 45V19h7l11 15 11-15h7v26h-8V31L32 44 22 31v14z' fill='%23F59E0B'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="no-scroll">
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="MAINAK.STORE home">
+      <span class="brand-mark">MS</span>
+      <span>
+        <strong>MAINAK.STORE</strong>
+        <small>AI &amp; Systems Engineering</small>
+      </span>
+    </a>
+
+    <label class="global-search" for="store-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.35-5.15a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg>
+      <input id="store-search" type="search" placeholder="Search projects, skills, experience…" autocomplete="off">
+      <kbd>/</kbd>
+    </label>
+
+    <nav class="nav-actions" aria-label="Store navigation">
+      <select id="persona" class="persona-select" aria-label="Viewing persona">
+        <option value="recruiter">Recruiter</option>
+        <option value="engineering_manager">Engineering Manager</option>
+        <option value="quick_overview">Quick Overview</option>
+      </select>
+      <button id="visitor-open" class="visitor-badge" type="button">
+        <span class="status-dot"></span>
+        <span id="visitor-badge-text">Visitor Pass</span>
+        <small id="visitor-switch">Switch Visitor</small>
+      </button>
+      <button id="bag-toggle" class="icon-button" type="button" aria-label="Open shortlist bag">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Zm3 0V6a3 3 0 0 1 6 0v2"/></svg>
+        <span id="bag-count" class="count-badge">0</span>
+      </button>
+      <button id="ai-toggle" class="ai-pill" type="button">
+        <span class="ai-spark">✦</span> Ask Mainak AI
+      </button>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero section-shell">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">SRMIST '27 <span>•</span> B.TECH CSE (AI &amp; ML) <span>•</span> CGPA 9.42/10</div>
+          <h1>Step Inside My Work — Built Like a Storefront.</h1>
+          <p class="hero-subhead">{{ profile.elevator_pitch }}</p>
+          <p class="hero-detail">Browse my AI, RAG, and guardrail builds like products. Open the specs, ask the concierge a real engineering question, shortlist what fits, and download a tailored brief.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#catalog">Browse Flagship Builds <span>↓</span></a>
+            <button id="hero-ai" class="button button-secondary" type="button"><span>✦</span> Open AI Concierge</button>
+          </div>
+          <div class="social-links">
+            <a href="{{ profile.github_url }}" target="_blank" rel="noreferrer" aria-label="GitHub">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.87c-2.78.61-3.37-1.18-3.37-1.18-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.6 9.6 0 0 1 12 7.81c.85 0 1.71.11 2.51.34 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+              GitHub
+            </a>
+            <a href="{{ profile.linkedin_url }}" target="_blank" rel="noreferrer" aria-label="LinkedIn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 8.2H1.9V22h3.3V8.2ZM3.55 2A1.95 1.95 0 1 0 3.55 5.9 1.95 1.95 0 0 0 3.55 2ZM22 14.2c0-4.15-2.22-6.08-5.18-6.08a4.48 4.48 0 0 0-4.07 2.24V8.2H9.42V22h3.33v-6.83c0-1.8.34-3.55 2.58-3.55 2.2 0 2.23 2.06 2.23 3.67V22H22v-7.8Z"/></svg>
+              LinkedIn
+            </a>
+          </div>
+        </div>
+        <div class="hero-console" aria-label="Engineering system status">
+          <div class="console-top"><span>ENGINEERING CONSOLE</span><span class="live"><i></i> LIVE</span></div>
+          <div class="console-grid">
+            <div><span>01</span><strong>RAG Reliability</strong><small>Citation-first systems</small></div>
+            <div><span>02</span><strong>Agentic Guardrails</strong><small>Controlled decisions</small></div>
+            <div><span>03</span><strong>Applied ML</strong><small>Results worth checking</small></div>
+            <div><span>04</span><strong>Production Systems</strong><small>Full-stack delivery</small></div>
+          </div>
+          <div class="console-footer">
+            <span>STATE</span><strong>CHECKED / TESTED / GROUNDED</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics section-shell" aria-label="Store metrics">
+      <article><strong>6</strong><span>Flagship Domain<br>Builds</span></article>
+      <article><strong>500+</strong><span>Agent Runs<br>Benchmarked</span></article>
+      <article><strong>1,200+</strong><span>Legal PDFs Classified<br><em>~92% Acc</em></span></article>
+      <article><strong>9.42/10</strong><span>Academic<br>CGPA</span></article>
+    </section>
+
+    <section id="catalog" class="catalog section-shell">
+      <div class="section-heading">
+        <div>
+          <p class="kicker">Featured Domain Catalog</p>
+          <h2>Builds with a proof trail.</h2>
+          <p>Flagship work, ranked by impact and engineering depth.</p>
+        </div>
+        <div id="search-result" class="search-result" aria-live="polite"></div>
+      </div>
+
+      <div id="domain-pills" class="filter-pills" aria-label="Filter catalog">
+        {% for domain in ['All Domain', 'RAG & LLM Reliability', 'Agentic AI Guardrails', 'NLP & Applied ML', 'Full-Stack & Systems', 'Industrial IoT'] %}
+        <button type="button" data-domain="{{ domain }}" class="domain-pill{% if domain == 'All Domain' %} active{% endif %}">{{ domain }}</button>
+        {% endfor %}
+      </div>
+
+      <div id="catalog-grid" class="catalog-grid">
+        {% for item in featured_items %}
+        <article class="product-card" data-item-id="{{ item.id }}" data-domain="{{ item.domain_tags|join(',') }}" data-search="{{ (item.title ~ ' ' ~ item.subtitle ~ ' ' ~ item.summary ~ ' ' ~ item.tech_stack|join(' ') ~ ' ' ~ item.highlights|join(' '))|lower }}">
+          <div class="card-top">
+            <div>
+              <span class="category-pill">{{ item.category }}</span>
+              {% if item.is_featured_domain %}<span class="featured-pill">Featured</span>{% endif %}
+            </div>
+            <span class="timeline">{{ item.subtitle }}</span>
+          </div>
+          <h3>{{ item.title }}</h3>
+          <p class="card-subtitle">{{ item.subtitle }}</p>
+          <p class="card-summary">{{ item.summary }}</p>
+          {% if item.proof_label %}
+          <div class="proof-label"><span>PROOF</span>{{ item.proof_label }}</div>
+          {% endif %}
+          <ul class="highlight-list">
+            {% for highlight in item.highlights[:3] %}
+            <li>{{ highlight }}</li>
+            {% endfor %}
+          </ul>
+          <div class="stack-tags">
+            {% for tag in item.tech_stack[:7] %}<span>{{ tag }}</span>{% endfor %}
+          </div>
+          <div class="card-actions">
+            <button type="button" data-inspect="{{ item.id }}" class="card-button inspect">Inspect Specs</button>
+            <button type="button" data-ask="{{ item.id }}" class="card-button ask">Ask AI</button>
+            <button type="button" data-shortlist="{{ item.id }}" class="card-button shortlist">+ Shortlist</button>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <div id="empty-catalog" class="empty-state" hidden>No catalog item matches your search or domain filter.</div>
+    </section>
+
+    <section id="stack" class="stack-section section-shell">
+      <div class="section-heading">
+        <div>
+          <p class="kicker">Core Capabilities &amp; Stack Matrix</p>
+          <h2>Engineering systems, mapped.</h2>
+        </div>
+      </div>
+      <div class="stack-grid">
+        {% for group, skills in skills_grouped.items() %}
+        <article class="stack-card" data-stack-group="{{ group|lower }}" data-search="{{ (group ~ ' ' ~ skills|join(' '))|lower }}">
+          <span class="stack-number">0{{ loop.index }}</span>
+          <h3>{{ group }}</h3>
+          <div>{% for skill in skills %}<span>{{ skill }}</span>{% endfor %}</div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="archive" class="archive-section section-shell">
+      <div class="section-heading">
+        <div>
+          <p class="kicker">Secondary Credentials &amp; Life Archive</p>
+          <h2>The supporting record.</h2>
+          <p>Certifications, education, and the experiences around the work.</p>
+        </div>
+      </div>
+
+      <div class="archive-layout">
+        <div>
+          <h3 class="subhead">Secondary Catalog</h3>
+          <div class="secondary-grid">
+            {% for item in secondary_items %}
+            <article class="secondary-card" data-item-id="{{ item.id }}">
+              <span class="category-pill">{{ item.category }}</span>
+              <h4>{{ item.title }}</h4>
+              <p>{{ item.subtitle }}</p>
+              <div class="proof-label"><span>PROOF</span>{{ item.proof_label }}</div>
+              <button type="button" data-shortlist="{{ item.id }}" class="text-button">+ Shortlist</button>
+            </article>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div>
+          <h3 class="subhead">Life Archive</h3>
+          <div id="archive-tabs" class="archive-tabs">
+            {% for section in ['conferences_workshops','volunteering','extracurriculars','interests'] %}
+            <button type="button" data-section="{{ section }}" class="archive-tab{% if loop.first %} active{% endif %}">{{ section|replace('_',' ')|title }}</button>
+            {% endfor %}
+          </div>
+          <div id="archive-list" class="archive-list">
+            {% for entry in archive_entries %}
+            <article class="archive-entry" data-archive-section="{{ entry.section }}">
+              <span>{{ entry.section|replace('_',' ')|title }}</span>
+              <h4>{{ entry.title }}</h4>
+              <p>{{ entry.meta }}</p>
+              {% if entry.detail %}<small>{{ entry.detail }}</small>{% endif %}
+            </article>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div><strong>MAINAK.STORE</strong><span>AI &amp; Systems Engineering</span></div>
+    <p>Designed to be inspected, tested, and remembered.</p>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+
+  <div id="overlay" class="overlay" hidden></div>
+
+  <aside id="ai-drawer" class="drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <span class="drawer-kicker"><i></i> AI Concierge</span>
+        <h2>Ask Mainak AI</h2>
+        <p id="ai-status">{{ rag_status.message }}</p>
+      </div>
+      <button type="button" data-close-drawer aria-label="Close AI concierge">×</button>
+    </div>
+    <div class="drawer-context">
+      <span id="context-chip" hidden></span>
+      <span id="persona-chip">Recruiter view</span>
+    </div>
+    <div id="chat-messages" class="chat-messages">
+      <div class="assistant-message">
+        <span class="message-label">MAINAK AI</span>
+        <p>Ask about a project, architecture choice, role fit, or the supporting record. Answers are grounded in the portfolio data.</p>
+      </div>
+    </div>
+    <div class="quick-prompts">
+      <button type="button" data-question="Summarize the strongest RAG and reliability work.">Strongest RAG work</button>
+      <button type="button" data-question="What evidence shows systems depth and production readiness?">Systems depth</button>
+      <button type="button" data-question="Which projects best match a high-impact engineering role?">Role fit</button>
+    </div>
+    <form id="chat-form" class="chat-form">
+      <input id="chat-input" type="text" placeholder="Ask a grounded question…" autocomplete="off">
+      <button type="submit" aria-label="Send message">↑</button>
+    </form>
+  </aside>
+
+  <aside id="bag-drawer" class="drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <span class="drawer-kicker"><i class="gold"></i> Shortlist Bag</span>
+        <h2>Curate a tailored brief.</h2>
+        <p>Build a focused PDF for a role or company.</p>
+      </div>
+      <button type="button" data-close-drawer aria-label="Close shortlist bag">×</button>
+    </div>
+    <div id="bag-items" class="bag-items"></div>
+    <form id="checkout-form" class="checkout-form">
+      <label>Target Role<input id="role-title" type="text" placeholder="e.g. AI Systems Engineer"></label>
+      <label>Company Name<input id="company-name" type="text" placeholder="Company"></label>
+      <label>Custom Note<textarea id="custom-note" rows="3" placeholder="What should the brief emphasize?"></textarea></label>
+      <label class="check-row"><input id="generate-pitch" type="checkbox"> Include AI-Generated Fit Pitch</label>
+      <button id="download-pdf" type="submit">Checkout &amp; Download PDF Brief <span>→</span></button>
+      <p id="checkout-status" aria-live="polite"></p>
+    </form>
+  </aside>
+
+  <div id="detail-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" hidden>
+    <div class="modal-card">
+      <button id="detail-close" class="modal-close" type="button" aria-label="Close detail modal">×</button>
+      <span id="detail-category" class="category-pill"></span>
+      <h2 id="detail-title"></h2>
+      <p id="detail-subtitle" class="detail-subtitle"></p>
+      <p id="detail-summary" class="detail-summary"></p>
+      <div id="detail-proof" class="proof-label"></div>
+      <h3>Highlights</h3>
+      <ul id="detail-highlights" class="detail-highlights"></ul>
+      <h3>Architecture &amp; Stack</h3>
+      <div id="detail-stack" class="stack-tags"></div>
+      <div class="detail-actions">
+        <button id="detail-ask" type="button" class="button button-secondary">Ask AI about this</button>
+        <button id="detail-shortlist" type="button" class="button button-primary">+ Shortlist</button>
+        <a id="detail-link" class="button button-secondary" target="_blank" rel="noreferrer" hidden>Open External Proof ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="visitor-gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <div class="gate-card">
+      <div class="gate-brand"><span>MS</span><small>MAINAK.STORE</small></div>
+      <p class="kicker">Visitor check-in / Storefront pass</p>
+      <h2 id="gate-title">Welcome to Mainak's Storefront</h2>
+      <p>Drop your name and where you're visiting from to unlock the full catalog, live AI concierge, and tailored resume checkout.</p>
+      <form id="visitor-form">
+        <div class="gate-fields">
+          <label>Your Name<input id="visitor-name" type="text" placeholder="Your name" autocomplete="name" required></label>
+          <label>Email or LinkedIn URL<input id="visitor-contact" type="text" placeholder="you@example.com or linkedin.com/in/..." autocomplete="email" required></label>
+          <label>Company / College / Org<input id="visitor-organization" type="text" placeholder="Company, college, or organization" autocomplete="organization" required></label>
+        </div>
+        <fieldset class="gate-role">
+          <legend>Visiting As</legend>
+          <div class="role-presets">
+            <button type="button" data-preset="Tech Recruiter" aria-pressed="true">Tech Recruiter</button>
+            <button type="button" data-preset="Engineering Manager" aria-pressed="false">Engineering Manager</button>
+            <button type="button" data-preset="Founder / Collaborator" aria-pressed="false">Founder / Collaborator</button>
+            <button type="button" data-preset="Peer / Fellow Builder" aria-pressed="false">Peer / Fellow Builder</button>
+          </div>
+        </fieldset>
+        <input id="visitor-role" type="hidden" value="Tech Recruiter">
+        <button type="submit" class="gate-submit">Unlock the Storefront <span>→</span></button>
+        <p id="visitor-gate-status" class="gate-status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const catalogItems = [
+      {% for item in featured_items + secondary_items %}
+      {{ item.model_dump() | tojson }},
+      {% endfor %}
+    ];
+    const itemMap = Object.fromEntries(catalogItems.map(item => [item.id, item]));
+    const personaNames = {
+      recruiter: 'Recruiter',
+      engineering_manager: 'Engineering Manager',
+      quick_overview: 'Quick Overview'
+    };
+
+    const readStorage = (key, fallback) => {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+      catch (_) { return fallback; }
+    };
+    const writeStorage = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+    const authHeaders = () => {
+      const pass = readStorage('mainak-visitor-pass', {});
+      const headers = {'Content-Type': 'application/json'};
+      if (pass.session_token) headers['X-Visitor-Token'] = pass.session_token;
+      return headers;
+    };
+    async function logVisitorEvent(eventType, detail = '') {
+      const response = await fetch('/api/visitor/event', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ event_type: eventType, detail })
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.detail || 'Could not record visitor activity.');
+      }
+    }
+    let shortlist = readStorage('mainak-shortlist', []);
+    if (!Array.isArray(shortlist)) shortlist = [];
+    shortlist = shortlist.filter(id => itemMap[id]);
+    let activeItemId = '';
+    let chatHistory = [];
+
+    const overlay = document.getElementById('overlay');
+    const aiDrawer = document.getElementById('ai-drawer');
+    const bagDrawer = document.getElementById('bag-drawer');
+
+    function openDrawer(drawer) {
+      [aiDrawer, bagDrawer].forEach(element => {
+        const isTarget = element === drawer;
+        element.classList.toggle('open', isTarget);
+        element.setAttribute('aria-hidden', String(!isTarget));
+      });
+      overlay.hidden = false;
+      document.body.classList.add('no-scroll');
+    }
+
+    function closeDrawers() {
+      [aiDrawer, bagDrawer].forEach(element => {
+        element.classList.remove('open');
+        element.setAttribute('aria-hidden', 'true');
+      });
+      overlay.hidden = true;
+      document.body.classList.remove('no-scroll');
+    }
+
+    document.getElementById('ai-toggle').addEventListener('click', () => openDrawer(aiDrawer));
+    document.getElementById('hero-ai').addEventListener('click', () => openDrawer(aiDrawer));
+    document.getElementById('bag-toggle').addEventListener('click', () => openDrawer(bagDrawer));
+    overlay.addEventListener('click', closeDrawers);
+    document.querySelectorAll('[data-close-drawer]').forEach(button => button.addEventListener('click', closeDrawers));
+
+    function setShortlistButtons() {
+      document.querySelectorAll('[data-shortlist]').forEach(button => {
+        const selected = shortlist.includes(button.dataset.shortlist);
+        button.textContent = selected ? 'In Bag ✓' : '+ Shortlist';
+        button.classList.toggle('selected', selected);
+      });
+      document.getElementById('bag-count').textContent = shortlist.length;
+      document.getElementById('bag-count').classList.toggle('has-items', shortlist.length > 0);
+      renderBag();
+    }
+
+    function toggleShortlist(id) {
+      shortlist = shortlist.includes(id)
+        ? shortlist.filter(value => value !== id)
+        : [...shortlist, id];
+      writeStorage('mainak-shortlist', shortlist);
+      setShortlistButtons();
+    }
+
+    document.querySelectorAll('[data-shortlist]').forEach(button =>
+      button.addEventListener('click', () => toggleShortlist(button.dataset.shortlist))
+    );
+
+    function renderBag() {
+      const container = document.getElementById('bag-items');
+      container.replaceChildren();
+      if (!shortlist.length) {
+        const empty = document.createElement('div');
+        empty.className = 'bag-empty';
+        empty.innerHTML = '<span>◫</span><strong>Your bag is ready.</strong><p>Add a flagship build or secondary credential to create a tailored brief.</p>';
+        container.appendChild(empty);
+        return;
+      }
+      shortlist.forEach(id => {
+        const item = itemMap[id];
+        if (!item) return;
+        const row = document.createElement('article');
+        row.className = 'bag-row';
+        const copy = document.createElement('div');
+        const label = document.createElement('span');
+        label.textContent = item.category;
+        const title = document.createElement('strong');
+        title.textContent = item.title;
+        copy.append(label, title);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Remove';
+        remove.addEventListener('click', () => toggleShortlist(id));
+        row.append(copy, remove);
+        container.appendChild(row);
+      });
+    }
+
+    function setActiveDomain(domain) {
+      document.querySelectorAll('.domain-pill').forEach(pill =>
+        pill.classList.toggle('active', pill.dataset.domain === domain)
+      );
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const query = document.getElementById('store-search').value.trim().toLowerCase();
+      const activeDomain = document.querySelector('.domain-pill.active')?.dataset.domain || 'All Domain';
+      let visible = 0;
+      document.querySelectorAll('.product-card').forEach(card => {
+        const domainMatch = activeDomain === 'All Domain' || card.dataset.domain.split(',').includes(activeDomain);
+        const searchMatch = !query || card.dataset.search.includes(query);
+        const show = domainMatch && searchMatch;
+        card.hidden = !show;
+        if (show) visible++;
+      });
+      document.querySelectorAll('.stack-card').forEach(card => {
+        card.hidden = Boolean(query) && !card.dataset.search.includes(query);
+      });
+      document.getElementById('empty-catalog').hidden = visible > 0;
+      document.getElementById('search-result').textContent = query
+        ? `${visible} catalog match${visible === 1 ? '' : 'es'}`
+        : '';
+    }
+
+    document.querySelectorAll('.domain-pill').forEach(pill =>
+      pill.addEventListener('click', () => setActiveDomain(pill.dataset.domain))
+    );
+    document.getElementById('store-search').addEventListener('input', applyFilters);
+    document.addEventListener('keydown', event => {
+      if (event.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        event.preventDefault();
+        document.getElementById('store-search').focus();
+      }
+      if (event.key === 'Escape') {
+        closeDrawers();
+        closeDetail();
+      }
+    });
+
+    const detailModal = document.getElementById('detail-modal');
+    let detailItemId = '';
+
+    function openDetail(id) {
+      const item = itemMap[id];
+      if (!item) return;
+      detailItemId = id;
+      document.getElementById('detail-category').textContent = item.category;
+      document.getElementById('detail-title').textContent = item.title;
+      document.getElementById('detail-subtitle').textContent = item.subtitle;
+      document.getElementById('detail-summary').textContent = item.summary;
+      const proof = document.getElementById('detail-proof');
+      proof.replaceChildren();
+      if (item.proof_label) {
+        const label = document.createElement('span');
+        label.textContent = 'PROOF';
+        proof.append(label, document.createTextNode(item.proof_label));
+      } else proof.hidden = true;
+      const highlights = document.getElementById('detail-highlights');
+      highlights.replaceChildren();
+      item.highlights.forEach(text => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        highlights.appendChild(li);
+      });
+      const stack = document.getElementById('detail-stack');
+      stack.replaceChildren();
+      item.tech_stack.forEach(text => {
+        const span = document.createElement('span');
+        span.textContent = text;
+        stack.appendChild(span);
+      });
+      const link = document.getElementById('detail-link');
+      link.hidden = !item.url;
+      if (item.url) link.href = item.url;
+      document.getElementById('detail-shortlist').textContent = shortlist.includes(id) ? 'In Bag ✓' : '+ Shortlist';
+      detailModal.hidden = false;
+      document.body.classList.add('no-scroll');
+    }
+
+    function closeDetail() {
+      detailModal.hidden = true;
+      document.body.classList.remove('no-scroll');
+    }
+
+    document.querySelectorAll('[data-inspect]').forEach(button =>
+      button.addEventListener('click', () => {
+        openDetail(button.dataset.inspect);
+        logVisitorEvent('inspect_item', button.dataset.inspect).catch(error =>
+          console.error('Could not record item inspection:', error)
+        );
+      })
+    );
+    document.getElementById('detail-close').addEventListener('click', closeDetail);
+    detailModal.addEventListener('click', event => { if (event.target === detailModal) closeDetail(); });
+    document.getElementById('detail-shortlist').addEventListener('click', () => {
+      toggleShortlist(detailItemId);
+      document.getElementById('detail-shortlist').textContent = shortlist.includes(detailItemId) ? 'In Bag ✓' : '+ Shortlist';
+    });
+
+    const archiveTabs = document.querySelectorAll('.archive-tab');
+    function selectArchive(section) {
+      archiveTabs.forEach(tab => tab.classList.toggle('active', tab.dataset.section === section));
+      document.querySelectorAll('.archive-entry').forEach(entry =>
+        entry.hidden = entry.dataset.archiveSection !== section
+      );
+    }
+    archiveTabs.forEach(tab => tab.addEventListener('click', () => selectArchive(tab.dataset.section)));
+    selectArchive('conferences_workshops');
+
+    function setPersona() {
+      const value = document.getElementById('persona').value;
+      document.getElementById('persona-chip').textContent = `${personaNames[value]} view`;
+      writeStorage('mainak-persona', value);
+    }
+    document.getElementById('persona').addEventListener('change', setPersona);
+    const savedPersona = readStorage('mainak-persona', 'recruiter');
+    if (personaNames[savedPersona]) document.getElementById('persona').value = savedPersona;
+    setPersona();
+
+    const chatMessages = document.getElementById('chat-messages');
+    function appendMessage(role, text) {
+      const message = document.createElement('div');
+      message.className = role === 'user' ? 'user-message' : 'assistant-message';
+      const label = document.createElement('span');
+      label.className = 'message-label';
+      label.textContent = role === 'user' ? 'YOU' : 'MAINAK AI';
+      const body = document.createElement('p');
+      body.textContent = text;
+      message.append(label, body);
+      chatMessages.appendChild(message);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return body;
+    }
+
+    function appendSources(container, sources) {
+      if (!sources?.length) return;
+      const sourceRow = document.createElement('div');
+      sourceRow.className = 'source-badges';
+      sources.forEach(source => {
+        const badge = document.createElement('span');
+        badge.textContent = source.title;
+        sourceRow.appendChild(badge);
+      });
+      container.parentElement.appendChild(sourceRow);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function setContext(itemId) {
+      activeItemId = itemId;
+      const chip = document.getElementById('context-chip');
+      if (itemId && itemMap[itemId]) {
+        chip.textContent = `Context · ${itemMap[itemId].title}`;
+        chip.hidden = false;
+      } else {
+        chip.hidden = true;
+      }
+    }
+
+    async function fallbackChat(query) {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          query,
+          persona: document.getElementById('persona').value,
+          history: chatHistory,
+          top_k: 5,
+          active_item_id: activeItemId
+        })
+      });
+      if (!response.ok) throw new Error((await response.json()).detail || 'AI concierge unavailable');
+      const data = await response.json();
+      return { text: data.answer || data.response || '', sources: data.sources || [] };
+    }
+
+    async function sendChat(query) {
+      const cleanQuery = query.trim();
+      if (!cleanQuery) return;
+      appendMessage('user', cleanQuery);
+      const answerBody = appendMessage('assistant', 'Thinking…');
+      answerBody.textContent = '';
+      try {
+        const response = await fetch('/api/chat/stream', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({
+            query: cleanQuery,
+            persona: document.getElementById('persona').value,
+            history: chatHistory,
+            top_k: 5,
+            active_item_id: activeItemId
+          })
+        });
+        if (!response.ok || !response.body) throw new Error('stream unavailable');
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let received = false;
+        while (true) {
+          const { value, done } = await reader.read();
+          buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+          const parts = buffer.split('\n\n');
+          buffer = parts.pop();
+          for (const part of parts) {
+            if (!part.startsWith('data: ')) continue;
+            const payload = part.slice(6);
+            if (payload === '[DONE]') break;
+            const parsed = JSON.parse(payload);
+            if (parsed.error) throw new Error(parsed.error);
+            if (parsed.sources) appendSources(answerBody, parsed.sources);
+            if (parsed.delta) {
+              received = true;
+              answerBody.textContent += parsed.delta;
+              chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+          }
+          if (done) break;
+        }
+        if (!received) throw new Error('empty stream');
+      } catch (_) {
+        try {
+          const fallback = await fallbackChat(cleanQuery);
+          answerBody.textContent = fallback.text || 'No grounded answer was returned.';
+          appendSources(answerBody, fallback.sources);
+        } catch (error) {
+          answerBody.textContent = error.message || 'The concierge could not respond.';
+        }
+      }
+      chatHistory.push({ role: 'user', content: cleanQuery });
+      chatHistory.push({ role: 'assistant', content: answerBody.textContent });
+      chatHistory = chatHistory.slice(-10);
+    }
+
+    document.getElementById('chat-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const input = document.getElementById('chat-input');
+      sendChat(input.value);
+      input.value = '';
+    });
+    document.querySelectorAll('[data-question]').forEach(button =>
+      button.addEventListener('click', () => sendChat(button.dataset.question))
+    );
+    document.querySelectorAll('[data-ask]').forEach(button =>
+      button.addEventListener('click', () => {
+        const item = itemMap[button.dataset.ask];
+        setContext(button.dataset.ask);
+        openDrawer(aiDrawer);
+        sendChat(`Give me a concise, grounded summary of ${item.title} and why it matters.`);
+      })
+    );
+    document.getElementById('detail-ask').addEventListener('click', () => {
+      const item = itemMap[detailItemId];
+      closeDetail();
+      setContext(detailItemId);
+      openDrawer(aiDrawer);
+      sendChat(`Give me a concise, grounded summary of ${item.title} and why it matters.`);
+    });
+
+    document.getElementById('checkout-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = document.getElementById('download-pdf');
+      const status = document.getElementById('checkout-status');
+      button.disabled = true;
+      button.textContent = 'Generating Tailored Brief…';
+      status.textContent = '';
+      try {
+        const response = await fetch('/api/checkout/pdf', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({
+            item_ids: shortlist,
+            role_title: document.getElementById('role-title').value,
+            company_name: document.getElementById('company-name').value,
+            custom_note: document.getElementById('custom-note').value,
+            generate_ai_pitch: document.getElementById('generate-pitch').checked
+          })
+        });
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.detail || 'PDF generation failed');
+        }
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'Mainak_Sen_Tailored_Brief.pdf';
+        link.click();
+        URL.revokeObjectURL(url);
+        status.textContent = 'Brief downloaded.';
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+        button.innerHTML = 'Checkout &amp; Download PDF Brief <span>→</span>';
+      }
+    });
+
+    const gate = document.getElementById('visitor-gate');
+    const visitorForm = document.getElementById('visitor-form');
+    function savePass(pass) {
+      writeStorage('mainak-visitor-pass', pass);
+      document.getElementById('visitor-badge-text').textContent =
+        `${pass.name} · ${pass.organization}`;
+      document.getElementById('visitor-open').title = 'Switch Visitor';
+      gate.hidden = true;
+      document.body.classList.remove('no-scroll');
+    }
+    function selectVisitorRole(role) {
+      document.getElementById('visitor-role').value = role;
+      document.querySelectorAll('[data-preset]').forEach(button => {
+        const selected = button.dataset.preset === role;
+        button.setAttribute('aria-pressed', String(selected));
+        button.classList.toggle('selected', selected);
+      });
+    }
+    function openGate() {
+      gate.hidden = false;
+      document.body.classList.add('no-scroll');
+      const pass = readStorage('mainak-visitor-pass', {});
+      if (pass.name) document.getElementById('visitor-name').value = pass.name;
+      if (pass.contact) document.getElementById('visitor-contact').value = pass.contact;
+      if (pass.organization) document.getElementById('visitor-organization').value = pass.organization;
+      selectVisitorRole(pass.visitor_role || 'Tech Recruiter');
+    }
+    document.getElementById('visitor-open').addEventListener('click', openGate);
+    document.querySelectorAll('[data-preset]').forEach(button =>
+      button.addEventListener('click', () => {
+        selectVisitorRole(button.dataset.preset);
+      })
+    );
+    visitorForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const status = document.getElementById('visitor-gate-status');
+      const submit = visitorForm.querySelector('button[type="submit"]');
+      status.textContent = '';
+      submit.disabled = true;
+      submit.textContent = 'Opening storefront…';
+      try {
+        const response = await fetch('/api/visitor/login', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            name: document.getElementById('visitor-name').value,
+            contact: document.getElementById('visitor-contact').value,
+            organization: document.getElementById('visitor-organization').value,
+            visitor_role: document.getElementById('visitor-role').value
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'Visitor sign-in failed.');
+        savePass({ ...data.visitor, session_token: data.session_token });
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+        submit.innerHTML = 'Unlock the Storefront <span>→</span>';
+      }
+    });
+
+    async function initializeVisitor() {
+      const savedPass = readStorage('mainak-visitor-pass', null);
+      const headers = {};
+      if (savedPass?.session_token) {
+        headers['X-Visitor-Token'] = savedPass.session_token;
+      }
+      const response = await fetch('/api/visitor/me', { headers });
+      const data = await response.json();
+      if (response.ok && data.authenticated) {
+        savePass(data.visitor);
+      } else {
+        openGate();
+      }
+    }
+    initializeVisitor().catch(error => {
+      console.error('Visitor session check failed:', error);
+      openGate();
+    });
+    setShortlistButtons();
+  </script>
+</body>
+</html>

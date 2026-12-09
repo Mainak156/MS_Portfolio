@@ -4,8 +4,8 @@ from app.models import ArchiveEntry, CatalogItem, ProfileData
 PROFILE_DATA = ProfileData(
     name="Mainak Sen",
     headline=(
-        "B.Tech CSE (AI & ML), SRMIST '27 (CGPA 9.42/10) — Building Reliable "
-        "RAG, Agentic AI Guardrails & Applied ML Systems"
+        "Final-year CSE (AI & ML) undergrad at SRMIST, building RAG, agentic "
+        "guardrails, and applied ML systems."
     ),
     graduation_year=2027,
     email="ms3844@srmist.edu.in",
@@ -14,9 +14,11 @@ PROFILE_DATA = ProfileData(
     github_url="https://github.com/Mainak156",
     linkedin_url="http://linkedin.com/in/techmainak001/",
     elevator_pitch=(
-        "AI and systems engineer focused on reliable retrieval-augmented generation, "
-        "agentic AI guardrails, applied NLP, and production-minded full-stack systems. "
-        "I turn complex data and research ideas into measurable, auditable products."
+        "I'm Mainak, a final-year CSE (AI & ML) undergrad at SRMIST "
+        "(9.42 CGPA). Browse my builds like products—check the architecture "
+        "behind my RAG and agentic guardrail systems, ask my AI concierge "
+        "anything about how I built them, or shortlist what fits your team "
+        "and download a tailored brief."
     ),
     skills_grouped={
         "AI, RAG & LLM Systems": [
@@ -82,8 +84,8 @@ PROFILE_DATA = ProfileData(
             priority_rank=1,
             subtitle="Personal project — Sep 2026 – Oct 2026",
             summary=(
-                "A citation-first RAG framework that verifies evidence before answering "
-                "and refuses unsafe or unsupported requests."
+                "A citation-first RAG framework that checks its evidence before "
+                "answering and refuses requests it cannot support safely."
             ),
             highlights=[
                 "Supports PDF, Markdown, and TXT ingestion.",
@@ -118,8 +120,9 @@ PROFILE_DATA = ProfileData(
             subtitle="Samsung PRISM Research Intern — Apr 2025 – Sep 2025",
             location="Remote",
             summary=(
-                "Research project and internship work on a modular guardrail framework "
-                "for reliable, aligned, and controlled agentic AI decisions."
+                "My Samsung PRISM internship work focused on a modular guardrail "
+                "framework for agentic AI decisions, with logging and testing "
+                "that make failures easier to inspect."
             ),
             highlights=[
                 "Benchmarked 6+ LLMs across 500+ agent runs.",
@@ -143,8 +146,8 @@ PROFILE_DATA = ProfileData(
             subtitle="High Court at Calcutta — IT Department — Jun 2025 – Jul 2025",
             location="Howrah/Kolkata",
             summary=(
-                "A judicial workflow and legal-document intelligence project combining "
-                "role-based access control, real-time tracking, alerts, and NLP classification."
+                "A judicial workflow and legal-document system with role-based "
+                "access, live tracking, SMS alerts, and NLP classification."
             ),
             highlights=[
                 "Built RBAC judicial workflow management for 1,000+ records.",
@@ -176,8 +179,8 @@ PROFILE_DATA = ProfileData(
             priority_rank=4,
             subtitle="SRMIST — Aug 2025 – Oct 2026",
             summary=(
-                "A RAG-based assessment system that generates and evaluates answers "
-                "across multiple question formats."
+                "A RAG-based exam prep system that generates questions and "
+                "evaluates answers across several formats."
             ),
             highlights=[
                 "Supports 6+ question types.",
@@ -206,8 +209,8 @@ PROFILE_DATA = ProfileData(
             ),
             location="Tidel Park, Chennai",
             summary=(
-                "Hands-on industrial IoT internship focused on telemetry visualization "
-                "and dashboarding."
+                "An industrial IoT internship where I turned telemetry into "
+                "dashboards and applied Industry 4.0 analytics in practice."
             ),
             highlights=[
                 "Worked with industrial IoT telemetry.",
@@ -226,8 +229,8 @@ PROFILE_DATA = ProfileData(
             subtitle="SRMIST — 2027 · CGPA 9.42/10",
             location="Kattankulathur, Chennai",
             summary=(
-                "Core education in artificial intelligence, data-driven systems, "
-                "and applied machine learning."
+                "My B.Tech in CSE (AI & ML) covers artificial intelligence, "
+                "data-driven systems, and applied machine learning."
             ),
             highlights=[
                 "CGPA: 9.42/10.",
@@ -250,7 +253,7 @@ PROFILE_DATA = ProfileData(
             is_featured_domain=False,
             priority_rank=7,
             subtitle="NPTEL (IIT Kharagpur / SWAYAM) — Oct 2025",
-            summary="NPTEL machine learning certification with Elite standing.",
+            summary="An NPTEL machine learning certification with Elite standing.",
             highlights=[
                 "75% Elite score.",
                 "Top 5% of 9,715 candidates.",
