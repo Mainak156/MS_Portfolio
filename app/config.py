@@ -1,0 +1,32 @@
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+load_dotenv()
+
+
+class Settings(BaseSettings):
+    """Application settings loaded from environment variables."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    nvidia_api_key: str = ""
+    nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
+    nvidia_chat_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
+    nvidia_embed_model: str = "nvidia/nemotron-3.5-embed-1b"
+    chroma_persist_dir: str = "data/chroma_db"
+    exports_dir: str = "exports"
+    app_title: str = "Mainak Sen — AI & Systems Storefront"
+
+    def model_post_init(self, __context: object) -> None:
+        Path(self.chroma_persist_dir).mkdir(parents=True, exist_ok=True)
+        Path(self.exports_dir).mkdir(parents=True, exist_ok=True)
+
+
+settings = Settings()

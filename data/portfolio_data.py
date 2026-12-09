@@ -1,0 +1,349 @@
+from app.models import ArchiveEntry, CatalogItem, ProfileData
+
+
+PROFILE_DATA = ProfileData(
+    name="Mainak Sen",
+    headline=(
+        "B.Tech CSE (AI & ML), SRMIST '27 (CGPA 9.42/10) — Building Reliable "
+        "RAG, Agentic AI Guardrails & Applied ML Systems"
+    ),
+    graduation_year=2027,
+    email="ms3844@srmist.edu.in",
+    phone="+91 7439138261",
+    location="Potheri, Kattankulathur, Chennai, Tamil Nadu - 603203",
+    github_url="https://github.com/Mainak156",
+    linkedin_url="http://linkedin.com/in/techmainak001/",
+    elevator_pitch=(
+        "AI and systems engineer focused on reliable retrieval-augmented generation, "
+        "agentic AI guardrails, applied NLP, and production-minded full-stack systems. "
+        "I turn complex data and research ideas into measurable, auditable products."
+    ),
+    skills_grouped={
+        "AI, RAG & LLM Systems": [
+            "LangChain",
+            "RAG Pipelines",
+            "Agentic AI Guardrails",
+            "Hugging Face Embeddings",
+            "ChromaDB",
+            "Open Knowledge Format (OKF)",
+            "PyMuPDF",
+            "NLTK",
+            "spaCy",
+            "Groq API",
+        ],
+        "Machine Learning & Data": [
+            "Python",
+            "scikit-learn",
+            "TensorFlow",
+            "TF-IDF",
+            "NLP",
+            "Machine Learning",
+            "Deep Learning",
+            "IoT Data Visualization",
+        ],
+        "Backend, Web & Databases": [
+            "FastAPI",
+            "Java",
+            "Spring Boot",
+            "Laravel (MVC)",
+            "PostgreSQL",
+            "MySQL",
+            "SQL",
+            "Flask",
+            "Streamlit",
+            "Pydantic",
+            "Typer",
+            "pytest",
+        ],
+        "Core CS & Tooling": [
+            "C",
+            "Git",
+            "GitHub",
+            "VSCode",
+            "Database Management Systems",
+            "Computer Organization & Architecture",
+            "Operating Systems",
+            "Computer Networks",
+        ],
+    },
+    languages=[
+        "English (Professional Working Proficiency)",
+        "Bengali (Native Proficiency)",
+        "Hindi (Professional Working Proficiency)",
+        "German (Fundamental Proficiency)",
+    ],
+    featured_items=[
+        CatalogItem(
+            id="proofrag",
+            title="ProofRAG — Evidence-Verified Retrieval-Augmented Generation Framework",
+            category="project",
+            domain_tags=["RAG & LLM Reliability", "Full-Stack & Systems"],
+            is_featured_domain=True,
+            priority_rank=1,
+            subtitle="Personal project — Sep 2026 – Oct 2026",
+            summary=(
+                "A citation-first RAG framework that verifies evidence before answering "
+                "and refuses unsafe or unsupported requests."
+            ),
+            highlights=[
+                "Supports PDF, Markdown, and TXT ingestion.",
+                "Uses ChromaDB, Hugging Face embeddings, and OKF source/page provenance.",
+                "Applies two-layer citation verification through NLTK keyword overlap and embedding similarity.",
+                "Provides safe refusal behavior plus Python API, REST API, and CLI interfaces.",
+                "Includes 8 automated pytest modules.",
+            ],
+            tech_stack=[
+                "Python",
+                "LangChain",
+                "FastAPI",
+                "ChromaDB",
+                "Hugging Face",
+                "Groq API",
+                "OKF",
+                "PyMuPDF",
+                "NLTK",
+                "Pydantic",
+                "Typer",
+                "pytest",
+            ],
+            proof_label="8 automated pytest modules",
+        ),
+        CatalogItem(
+            id="agentic-ai-guardrails",
+            title="Guardrails for Agentic AI Systems",
+            category="experience",
+            domain_tags=["Agentic AI Guardrails", "RAG & LLM Reliability"],
+            is_featured_domain=True,
+            priority_rank=2,
+            subtitle="Samsung PRISM Research Intern — Apr 2025 – Sep 2025",
+            location="Remote",
+            summary=(
+                "Research project and internship work on a modular guardrail framework "
+                "for reliable, aligned, and controlled agentic AI decisions."
+            ),
+            highlights=[
+                "Benchmarked 6+ LLMs across 500+ agent runs.",
+                "Analyzed failure modes and detected unsafe outputs.",
+                "Strengthened reliability, alignment, and controlled decision-making.",
+                "Added structured CSV/JSON logging for reproducible analysis.",
+            ],
+            tech_stack=["Python", "Groq API", "LLMs", "CSV/JSON Logging"],
+            proof_label="6+ LLMs · 500+ agent runs",
+        ),
+        CatalogItem(
+            id="judicial-document-system",
+            title=(
+                "Document Tracking System & AI-Based Legal Document "
+                "Classification System"
+            ),
+            category="experience",
+            domain_tags=["NLP & Applied ML", "Full-Stack & Systems"],
+            is_featured_domain=True,
+            priority_rank=3,
+            subtitle="High Court at Calcutta — IT Department — Jun 2025 – Jul 2025",
+            location="Howrah/Kolkata",
+            summary=(
+                "A judicial workflow and legal-document intelligence project combining "
+                "role-based access control, real-time tracking, alerts, and NLP classification."
+            ),
+            highlights=[
+                "Built RBAC judicial workflow management for 1,000+ records.",
+                "Added real-time tracking and SMS alerts, cutting manual effort by ~70%.",
+                "Created an NLP pipeline processing 1,200+ legal PDFs.",
+                "Reached ~92% classification accuracy.",
+                "Processed 500 files in under 20 minutes.",
+            ],
+            tech_stack=[
+                "Python",
+                "scikit-learn",
+                "TF-IDF",
+                "PyMuPDF",
+                "Laravel (PHP)",
+                "PostgreSQL",
+                "Tailwind CSS",
+                "Twilio SMS API",
+                "Java",
+                "Spring Boot",
+            ],
+            proof_label="~92% accuracy · 1,200+ PDFs",
+        ),
+        CatalogItem(
+            id="ai-exam-preparation",
+            title="AI Exam Preparation & Auto-Evaluation System",
+            category="project",
+            domain_tags=["RAG & LLM Reliability", "NLP & Applied ML"],
+            is_featured_domain=True,
+            priority_rank=4,
+            subtitle="SRMIST — Aug 2025 – Oct 2026",
+            summary=(
+                "A RAG-based assessment system that generates and evaluates answers "
+                "across multiple question formats."
+            ),
+            highlights=[
+                "Supports 6+ question types.",
+                "Uses Chroma and LangChain with Llama-3.3-70B.",
+                "Achieves ~85–90% answer relevance accuracy.",
+                "Cuts manual evaluation effort by 60%+.",
+            ],
+            tech_stack=[
+                "Python",
+                "LangChain",
+                "Hugging Face Embeddings",
+                "Vector DB",
+                "LLMs",
+            ],
+            proof_label="~85–90% relevance · 60%+ less manual evaluation",
+        ),
+        CatalogItem(
+            id="industrial-iot-dashboarding",
+            title="Industrial IoT Data Visualization & Dashboarding",
+            category="experience",
+            domain_tags=["Industrial IoT", "Full-Stack & Systems"],
+            is_featured_domain=True,
+            priority_rank=5,
+            subtitle=(
+                "TANSAM & Siemens Industry 4.0 CoE — Oct 2025 – Nov 2025"
+            ),
+            location="Tidel Park, Chennai",
+            summary=(
+                "Hands-on industrial IoT internship focused on telemetry visualization "
+                "and dashboarding."
+            ),
+            highlights=[
+                "Worked with industrial IoT telemetry.",
+                "Built data visualizations and dashboards.",
+                "Applied Industry 4.0 analytics concepts in a practical setting.",
+            ],
+            tech_stack=["IoT Analytics", "Data Visualization", "Dashboards"],
+        ),
+        CatalogItem(
+            id="btech-cse-ai-ml",
+            title="B.Tech CSE (AI & ML) — SRM Institute of Science and Technology",
+            category="education",
+            domain_tags=["NLP & Applied ML", "Full-Stack & Systems"],
+            is_featured_domain=True,
+            priority_rank=6,
+            subtitle="SRMIST — 2027 · CGPA 9.42/10",
+            location="Kattankulathur, Chennai",
+            summary=(
+                "Core education in artificial intelligence, data-driven systems, "
+                "and applied machine learning."
+            ),
+            highlights=[
+                "CGPA: 9.42/10.",
+                "Focused on AI, data-driven systems, and applied ML.",
+            ],
+            tech_stack=[
+                "Artificial Intelligence",
+                "Machine Learning",
+                "Data Systems",
+            ],
+            proof_label="CGPA 9.42/10",
+        ),
+    ],
+    secondary_items=[
+        CatalogItem(
+            id="nptel-introduction-to-machine-learning",
+            title="Introduction to Machine Learning",
+            category="certification",
+            domain_tags=["NLP & Applied ML"],
+            is_featured_domain=False,
+            priority_rank=7,
+            subtitle="NPTEL (IIT Kharagpur / SWAYAM) — Oct 2025",
+            summary="NPTEL machine learning certification with Elite standing.",
+            highlights=[
+                "75% Elite score.",
+                "Top 5% of 9,715 candidates.",
+            ],
+            tech_stack=["Machine Learning"],
+            proof_label="75% Elite · Top 5% of 9,715",
+        ),
+        CatalogItem(
+            id="dreamland-class-xii",
+            title="Dreamland School — Class XII",
+            category="education",
+            domain_tags=["Full-Stack & Systems"],
+            is_featured_domain=False,
+            priority_rank=8,
+            subtitle="CISCE MPC — 2023",
+            summary="Completed Class XII under CISCE with Mathematics, Physics, and Chemistry.",
+            highlights=["92.5% aggregate."],
+            tech_stack=["Mathematics", "Physics", "Chemistry"],
+            proof_label="92.5%",
+        ),
+        CatalogItem(
+            id="dreamland-class-x",
+            title="Dreamland School — Class X",
+            category="education",
+            domain_tags=["Full-Stack & Systems"],
+            is_featured_domain=False,
+            priority_rank=9,
+            subtitle="CISCE Science with Computer Application — 2021",
+            summary="Completed Class X under CISCE with Science and Computer Application.",
+            highlights=["96% aggregate."],
+            tech_stack=["Science", "Computer Application"],
+            proof_label="96%",
+        ),
+    ],
+    archive_entries=[
+        ArchiveEntry(
+            section="volunteering",
+            title="Team Envision & Aaruush (SRMIST)",
+            meta="Volunteer, PEM Education & Technology · Sep 2023 – Oct 2024",
+            detail="Supported education and technology initiatives across the university community.",
+        ),
+        ArchiveEntry(
+            section="conferences_workshops",
+            title="Edge AI Workshop",
+            meta="Edge Impulse @ IIT Madras Research Park · May 2025",
+        ),
+        ArchiveEntry(
+            section="conferences_workshops",
+            title="Generative AI Mastermind",
+            meta="Outskill · Feb 2025",
+        ),
+        ArchiveEntry(
+            section="conferences_workshops",
+            title="GDG DevFest Kolkata '24",
+            meta="Dec 2024",
+        ),
+        ArchiveEntry(
+            section="conferences_workshops",
+            title="QWIK DEVSTART Workshop",
+            meta="SRMIST · Sep 2024",
+        ),
+        ArchiveEntry(
+            section="conferences_workshops",
+            title="GDG DevFest Kolkata '23",
+            meta="Dec 2023",
+        ),
+        ArchiveEntry(
+            section="school_tests",
+            title="ISC",
+            meta="Feb 2023 · 92.5%",
+        ),
+        ArchiveEntry(
+            section="school_tests",
+            title="ICSE",
+            meta="Feb 2021 · 96%",
+        ),
+        ArchiveEntry(
+            section="extracurriculars",
+            title="Bengali Recitation",
+            meta="Public speaking and performance",
+            detail="Develops voice modulation, stage confidence, and expressive delivery.",
+        ),
+        ArchiveEntry(
+            section="extracurriculars",
+            title="Cricket",
+            meta="Recreational player and enthusiast",
+            detail="Builds teamwork, coordination, and a consistent competitive spirit.",
+        ),
+        ArchiveEntry(
+            section="interests",
+            title="Cinema, web series, and music",
+            meta="Bengali, Hindi, English, Tamil, Telugu, and Malayalam",
+            detail="Interest in cinema and web series, plus music across multiple languages.",
+        ),
+    ],
+)

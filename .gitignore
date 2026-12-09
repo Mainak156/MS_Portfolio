@@ -1,0 +1,27 @@
+# Virtual environments
+msportfolioenv/
+venv/
+.venv/
+env/
+
+# Environment files and secrets
+.env
+*.pem
+*.key
+
+# Python caches and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Runtime vector database and generated exports
+data/chroma_db/
+exports/
+
+# Editor and OS clutter
+.DS_Store
+Thumbs.db
