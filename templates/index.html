@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body class="no-scroll">
+  <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
   <div class="ambient ambient-one"></div>
   <div class="ambient ambient-two"></div>
 
@@ -325,30 +326,52 @@
   </div>
 
   <div id="visitor-gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
-    <div class="gate-card">
-      <div class="gate-brand"><span>MS</span><small>MAINAK.STORE</small></div>
-      <p class="kicker">Visitor check-in / Storefront pass</p>
-      <h2 id="gate-title">Welcome to Mainak's Storefront</h2>
-      <p>Drop your name and where you're visiting from to unlock the full catalog, live AI concierge, and tailored resume checkout.</p>
-      <form id="visitor-form">
-        <div class="gate-fields">
-          <label>Your Name<input id="visitor-name" type="text" placeholder="Your name" autocomplete="name" required></label>
-          <label>Email or LinkedIn URL<input id="visitor-contact" type="text" placeholder="you@example.com or linkedin.com/in/..." autocomplete="email" required></label>
-          <label>Company / College / Org<input id="visitor-organization" type="text" placeholder="Company, college, or organization" autocomplete="organization" required></label>
+    <div id="visitor-pass" class="gate-card">
+      <div class="pass-glare" aria-hidden="true"></div>
+      <div class="pass-grid" aria-hidden="true"></div>
+      <div class="pass-surface">
+        <div class="pass-preview-header">
+          <div class="gate-brand"><span>MS</span><small>MAINAK.STORE</small></div>
+          <span class="pass-preview-chip"><i></i> PASS PREVIEW</span>
         </div>
-        <fieldset class="gate-role">
-          <legend>Visiting As</legend>
-          <div class="role-presets">
-            <button type="button" data-preset="Tech Recruiter" aria-pressed="true">Tech Recruiter</button>
-            <button type="button" data-preset="Engineering Manager" aria-pressed="false">Engineering Manager</button>
-            <button type="button" data-preset="Founder / Collaborator" aria-pressed="false">Founder / Collaborator</button>
-            <button type="button" data-preset="Peer / Fellow Builder" aria-pressed="false">Peer / Fellow Builder</button>
+        <div class="pass-preview" aria-live="polite">
+          <span id="pass-preview-name">YOUR NAME</span>
+          <small id="pass-preview-contact">WORK EMAIL / LINKEDIN</small>
+          <small id="pass-preview-org">COMPANY / TEAM</small>
+          <strong id="pass-preview-role">TECH RECRUITER</strong>
+        </div>
+        <p class="kicker">Visitor check-in / Storefront pass</p>
+        <h2 id="gate-title">Welcome to Mainak's Storefront</h2>
+        <p>Drop your name and where you're visiting from to unlock the full catalog, live AI concierge, and tailored resume checkout.</p>
+        <form id="visitor-form">
+          <div class="gate-fields">
+            <label class="gate-field">
+              <input id="visitor-name" type="text" placeholder=" " autocomplete="name" required>
+              <span>VISITOR NAME</span>
+            </label>
+            <label class="gate-field">
+              <input id="visitor-contact" type="text" placeholder=" " autocomplete="email" required>
+              <span>WORK EMAIL / LINKEDIN</span>
+            </label>
+            <label class="gate-field gate-field-wide">
+              <input id="visitor-organization" type="text" placeholder=" " autocomplete="organization" required>
+              <span>COMPANY / TEAM</span>
+            </label>
           </div>
-        </fieldset>
-        <input id="visitor-role" type="hidden" value="Tech Recruiter">
-        <button type="submit" class="gate-submit">Unlock the Storefront <span>→</span></button>
-        <p id="visitor-gate-status" class="gate-status" aria-live="polite"></p>
-      </form>
+          <fieldset class="gate-role">
+            <legend>VISITOR ROLE</legend>
+            <div class="role-presets">
+              <button type="button" data-preset="Tech Recruiter" aria-pressed="true">Tech Recruiter</button>
+              <button type="button" data-preset="Engineering Manager" aria-pressed="false">Engineering Manager</button>
+              <button type="button" data-preset="Founder / Collaborator" aria-pressed="false">Founder / Collaborator</button>
+              <button type="button" data-preset="Peer / Fellow Builder" aria-pressed="false">Peer / Fellow Builder</button>
+            </div>
+          </fieldset>
+          <input id="visitor-role" type="hidden" value="Tech Recruiter">
+          <button type="submit" class="gate-submit">Unlock the Storefront <span>→</span></button>
+          <p id="visitor-gate-status" class="gate-status" aria-live="polite"></p>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -366,6 +389,113 @@
       engineering_manager: 'Engineering Manager',
       quick_overview: 'Quick Overview'
     };
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const finePointer = window.matchMedia('(pointer: fine)');
+    const scrollProgress = document.getElementById('scroll-progress');
+    const topbar = document.querySelector('.topbar');
+    const heroStage = document.querySelector('.hero');
+    const heroCopy = document.querySelector('.hero-copy');
+    const heroConsole = document.querySelector('.hero-console');
+    let scrollFrame = 0;
+
+    function updateScrollEffects() {
+      scrollFrame = 0;
+      const scrollable = Math.max(
+        document.documentElement.scrollHeight - window.innerHeight,
+        1
+      );
+      const progress = Math.min(Math.max(window.scrollY / scrollable, 0), 1);
+      scrollProgress.style.transform = `scaleX(${progress})`;
+      topbar.classList.toggle('is-scrolled', window.scrollY > 24);
+
+      if (!reducedMotion.matches) {
+        const heroOffset = Math.min(window.scrollY, 520);
+        heroCopy.style.setProperty('--hero-scroll-y', `${heroOffset * -0.035}px`);
+        heroConsole.style.setProperty('--console-scroll-y', `${heroOffset * 0.025}px`);
+      }
+    }
+
+    function queueScrollEffects() {
+      if (scrollFrame) return;
+      scrollFrame = requestAnimationFrame(updateScrollEffects);
+    }
+
+    window.addEventListener('scroll', queueScrollEffects, { passive: true });
+    window.addEventListener('resize', queueScrollEffects);
+    updateScrollEffects();
+
+    if (!reducedMotion.matches && finePointer.matches && heroStage) {
+      heroStage.addEventListener('pointermove', event => {
+        const rect = heroStage.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - .5;
+        const y = (event.clientY - rect.top) / rect.height - .5;
+        heroCopy.style.setProperty('--hero-rx', `${y * -2.2}deg`);
+        heroCopy.style.setProperty('--hero-ry', `${x * 2.2}deg`);
+        heroConsole.style.setProperty('--console-rx', `${y * -4.5}deg`);
+        heroConsole.style.setProperty('--console-ry', `${x * 4.5}deg`);
+      });
+      heroStage.addEventListener('pointerleave', () => {
+        ['--hero-rx', '--hero-ry'].forEach(name =>
+          heroCopy.style.setProperty(name, '0deg')
+        );
+        ['--console-rx', '--console-ry'].forEach(name =>
+          heroConsole.style.setProperty(name, '0deg')
+        );
+      });
+    }
+
+    function setupProjectDepth() {
+      if (reducedMotion.matches || !finePointer.matches) return;
+      document.querySelectorAll('.product-card').forEach(card => {
+        card.addEventListener('pointermove', event => {
+          const rect = card.getBoundingClientRect();
+          const x = (event.clientX - rect.left) / rect.width;
+          const y = (event.clientY - rect.top) / rect.height;
+          card.style.setProperty('--card-rx', `${(y - .5) * -7}deg`);
+          card.style.setProperty('--card-ry', `${(x - .5) * 7}deg`);
+          card.style.setProperty('--spot-x', `${x * 100}%`);
+          card.style.setProperty('--spot-y', `${y * 100}%`);
+          card.classList.add('is-tilting');
+        });
+        card.addEventListener('pointerleave', () => {
+          card.classList.remove('is-tilting');
+          card.style.setProperty('--card-rx', '0deg');
+          card.style.setProperty('--card-ry', '0deg');
+        });
+      });
+    }
+    setupProjectDepth();
+
+    function setupScrollReveal() {
+      if (!('IntersectionObserver' in window)) return;
+      const targets = document.querySelectorAll(
+        '.section-heading, .metrics article, .domain-pill, .product-card, ' +
+        '.stack-card, .secondary-card, .archive-entry'
+      );
+      if (!targets.length) return;
+      targets.forEach((element, index) => {
+        element.classList.add('reveal');
+        element.style.setProperty(
+          '--reveal-delay',
+          `${(index % 6) * 70}ms`
+        );
+      });
+      document.documentElement.classList.add('motion-ready');
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: '0px 0px -8% 0px', threshold: .08 });
+      targets.forEach(target => observer.observe(target));
+      window.setTimeout(() => {
+        targets.forEach(target => target.classList.add('is-visible'));
+      }, 1800);
+    }
+    setupScrollReveal();
 
     const readStorage = (key, fallback) => {
       try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -544,7 +674,10 @@
         const showcaseMatch = revealAll || card.dataset.showcase === 'true';
         const show = domainMatch && searchMatch && showcaseMatch;
         card.hidden = !show;
-        if (show) visible++;
+        if (show) {
+          visible++;
+          card.classList.add('is-visible');
+        }
       });
       document.querySelectorAll('.stack-card').forEach(card => {
         card.hidden = Boolean(query) && !card.dataset.search.includes(query);
@@ -937,13 +1070,59 @@
     });
 
     const gate = document.getElementById('visitor-gate');
+    const gateCard = document.getElementById('visitor-pass');
     const visitorForm = document.getElementById('visitor-form');
+    const passPreviewName = document.getElementById('pass-preview-name');
+    const passPreviewContact = document.getElementById('pass-preview-contact');
+    const passPreviewOrg = document.getElementById('pass-preview-org');
+    const passPreviewRole = document.getElementById('pass-preview-role');
+
+    function updatePassPreview() {
+      passPreviewName.textContent =
+        document.getElementById('visitor-name').value.trim().toUpperCase() || 'YOUR NAME';
+      passPreviewContact.textContent =
+        document.getElementById('visitor-contact').value.trim().toUpperCase() ||
+        'WORK EMAIL / LINKEDIN';
+      passPreviewOrg.textContent =
+        document.getElementById('visitor-organization').value.trim().toUpperCase() ||
+        'COMPANY / TEAM';
+      passPreviewRole.textContent =
+        document.getElementById('visitor-role').value.trim().toUpperCase();
+    }
+
+    function setupPassTilt() {
+      if (reducedMotion.matches || !finePointer.matches) return;
+      gateCard.addEventListener('pointermove', event => {
+        const rect = gateCard.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        gateCard.style.setProperty('--pass-rx', `${(y - .5) * -8}deg`);
+        gateCard.style.setProperty('--pass-ry', `${(x - .5) * 8}deg`);
+        gateCard.style.setProperty('--glare-x', `${x * 100}%`);
+        gateCard.style.setProperty('--glare-y', `${y * 100}%`);
+      });
+      gateCard.addEventListener('pointerleave', () => {
+        gateCard.style.setProperty('--pass-rx', '0deg');
+        gateCard.style.setProperty('--pass-ry', '0deg');
+      });
+    }
+    setupPassTilt();
+
+    ['visitor-name', 'visitor-contact', 'visitor-organization'].forEach(id =>
+      document.getElementById(id).addEventListener('input', updatePassPreview)
+    );
+
+    function wait(milliseconds) {
+      return new Promise(resolve => window.setTimeout(resolve, milliseconds));
+    }
+
     function savePass(pass) {
       writeStorage('mainak-visitor-pass', pass);
       document.getElementById('visitor-badge-text').textContent =
         `${pass.name} · ${pass.organization}`;
       document.getElementById('visitor-open').title = 'Switch Visitor';
       gate.hidden = true;
+      gate.classList.remove('is-open', 'is-dissolving');
       document.body.classList.remove('no-scroll');
     }
     function selectVisitorRole(role) {
@@ -953,15 +1132,21 @@
         button.setAttribute('aria-pressed', String(selected));
         button.classList.toggle('selected', selected);
       });
+      updatePassPreview();
     }
     function openGate() {
       gate.hidden = false;
+      gate.classList.remove('is-dissolving');
+      gateCard.classList.remove('is-verifying');
       document.body.classList.add('no-scroll');
       const pass = readStorage('mainak-visitor-pass', {});
       if (pass.name) document.getElementById('visitor-name').value = pass.name;
       if (pass.contact) document.getElementById('visitor-contact').value = pass.contact;
       if (pass.organization) document.getElementById('visitor-organization').value = pass.organization;
       selectVisitorRole(pass.visitor_role || 'Tech Recruiter');
+      updatePassPreview();
+      requestAnimationFrame(() => gate.classList.add('is-open'));
+      window.setTimeout(() => document.getElementById('visitor-name').focus(), 120);
     }
     document.getElementById('visitor-open').addEventListener('click', openGate);
     document.querySelectorAll('[data-preset]').forEach(button =>
@@ -993,7 +1178,13 @@
           'Visitor sign-in returned an invalid response.'
         );
         if (!response.ok) throw new Error(data.detail || 'Visitor sign-in failed.');
-        savePass({ ...data.visitor, session_token: data.session_token });
+        const pass = { ...data.visitor, session_token: data.session_token };
+        gateCard.classList.add('is-verifying');
+        status.textContent = 'PASS VERIFIED';
+        await wait(reducedMotion.matches ? 80 : 680);
+        gate.classList.add('is-dissolving');
+        await wait(reducedMotion.matches ? 0 : 380);
+        savePass(pass);
       } catch (error) {
         status.textContent = error.message;
       } finally {
