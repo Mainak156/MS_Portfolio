@@ -399,6 +399,43 @@
     const heroConsole = document.querySelector('.hero-console');
     let scrollFrame = 0;
 
+    function createDampedPointer(element, properties, factor = .075) {
+      const current = {};
+      const target = {};
+      let frame = 0;
+      properties.forEach(property => {
+        current[property] = 0;
+        target[property] = 0;
+      });
+      const tick = () => {
+        let moving = false;
+        properties.forEach(property => {
+          const next = current[property] +
+            (target[property] - current[property]) * factor;
+          current[property] = Math.abs(next - target[property]) < .001
+            ? target[property]
+            : next;
+          element.style.setProperty(property, `${current[property]}deg`);
+          if (Math.abs(current[property] - target[property]) > .001) {
+            moving = true;
+          }
+        });
+        frame = moving ? requestAnimationFrame(tick) : 0;
+      };
+      return {
+        set(values) {
+          Object.entries(values).forEach(([property, value]) => {
+            target[property] = value;
+          });
+          if (!frame) frame = requestAnimationFrame(tick);
+        },
+        reset() {
+          properties.forEach(property => { target[property] = 0; });
+          if (!frame) frame = requestAnimationFrame(tick);
+        }
+      };
+    }
+
     function updateScrollEffects() {
       scrollFrame = 0;
       const scrollable = Math.max(
@@ -426,42 +463,55 @@
     updateScrollEffects();
 
     if (!reducedMotion.matches && finePointer.matches && heroStage) {
+      const heroTracker = createDampedPointer(heroCopy, [
+        '--hero-rx',
+        '--hero-ry'
+      ]);
+      const consoleTracker = createDampedPointer(heroConsole, [
+        '--console-rx',
+        '--console-ry'
+      ]);
       heroStage.addEventListener('pointermove', event => {
         const rect = heroStage.getBoundingClientRect();
         const x = (event.clientX - rect.left) / rect.width - .5;
         const y = (event.clientY - rect.top) / rect.height - .5;
-        heroCopy.style.setProperty('--hero-rx', `${y * -2.2}deg`);
-        heroCopy.style.setProperty('--hero-ry', `${x * 2.2}deg`);
-        heroConsole.style.setProperty('--console-rx', `${y * -4.5}deg`);
-        heroConsole.style.setProperty('--console-ry', `${x * 4.5}deg`);
+        heroTracker.set({
+          '--hero-rx': y * -2.2,
+          '--hero-ry': x * 2.2
+        });
+        consoleTracker.set({
+          '--console-rx': y * -4.5,
+          '--console-ry': x * 4.5
+        });
       });
       heroStage.addEventListener('pointerleave', () => {
-        ['--hero-rx', '--hero-ry'].forEach(name =>
-          heroCopy.style.setProperty(name, '0deg')
-        );
-        ['--console-rx', '--console-ry'].forEach(name =>
-          heroConsole.style.setProperty(name, '0deg')
-        );
+        heroTracker.reset();
+        consoleTracker.reset();
       });
     }
 
     function setupProjectDepth() {
       if (reducedMotion.matches || !finePointer.matches) return;
       document.querySelectorAll('.product-card').forEach(card => {
+        const tracker = createDampedPointer(card, [
+          '--card-rx',
+          '--card-ry'
+        ]);
         card.addEventListener('pointermove', event => {
           const rect = card.getBoundingClientRect();
           const x = (event.clientX - rect.left) / rect.width;
           const y = (event.clientY - rect.top) / rect.height;
-          card.style.setProperty('--card-rx', `${(y - .5) * -7}deg`);
-          card.style.setProperty('--card-ry', `${(x - .5) * 7}deg`);
+          tracker.set({
+            '--card-rx': (y - .5) * -7,
+            '--card-ry': (x - .5) * 7
+          });
           card.style.setProperty('--spot-x', `${x * 100}%`);
           card.style.setProperty('--spot-y', `${y * 100}%`);
           card.classList.add('is-tilting');
         });
         card.addEventListener('pointerleave', () => {
           card.classList.remove('is-tilting');
-          card.style.setProperty('--card-rx', '0deg');
-          card.style.setProperty('--card-ry', '0deg');
+          tracker.reset();
         });
       });
     }
@@ -478,7 +528,7 @@
         element.classList.add('reveal');
         element.style.setProperty(
           '--reveal-delay',
-          `${(index % 6) * 70}ms`
+          `${(index % 6) * 80}ms`
         );
       });
       document.documentElement.classList.add('motion-ready');
@@ -493,7 +543,7 @@
       targets.forEach(target => observer.observe(target));
       window.setTimeout(() => {
         targets.forEach(target => target.classList.add('is-visible'));
-      }, 1800);
+      }, 2200);
     }
     setupScrollReveal();
 
@@ -1092,18 +1142,23 @@
 
     function setupPassTilt() {
       if (reducedMotion.matches || !finePointer.matches) return;
+      const tracker = createDampedPointer(gateCard, [
+        '--pass-rx',
+        '--pass-ry'
+      ]);
       gateCard.addEventListener('pointermove', event => {
         const rect = gateCard.getBoundingClientRect();
         const x = (event.clientX - rect.left) / rect.width;
         const y = (event.clientY - rect.top) / rect.height;
-        gateCard.style.setProperty('--pass-rx', `${(y - .5) * -8}deg`);
-        gateCard.style.setProperty('--pass-ry', `${(x - .5) * 8}deg`);
+        tracker.set({
+          '--pass-rx': (y - .5) * -8,
+          '--pass-ry': (x - .5) * 8
+        });
         gateCard.style.setProperty('--glare-x', `${x * 100}%`);
         gateCard.style.setProperty('--glare-y', `${y * 100}%`);
       });
       gateCard.addEventListener('pointerleave', () => {
-        gateCard.style.setProperty('--pass-rx', '0deg');
-        gateCard.style.setProperty('--pass-ry', '0deg');
+        tracker.reset();
       });
     }
     setupPassTilt();
@@ -1207,20 +1262,25 @@
       status.textContent = '';
       submit.disabled = true;
       submit.textContent = 'Opening storefront…';
+      gateCard.classList.add('is-verifying');
+      status.textContent = 'Verifying pass...';
       try {
-        const pass = await loginWithRecovery({
-          name: document.getElementById('visitor-name').value,
-          contact: document.getElementById('visitor-contact').value,
-          organization: document.getElementById('visitor-organization').value,
-          visitor_role: document.getElementById('visitor-role').value
-        }, status);
-        gateCard.classList.add('is-verifying');
+        const [pass] = await Promise.all([
+          loginWithRecovery({
+            name: document.getElementById('visitor-name').value,
+            contact: document.getElementById('visitor-contact').value,
+            organization: document.getElementById('visitor-organization').value,
+            visitor_role: document.getElementById('visitor-role').value
+          }, status),
+          wait(reducedMotion.matches ? 0 : 700)
+        ]);
         status.textContent = 'PASS VERIFIED';
-        await wait(reducedMotion.matches ? 80 : 680);
+        await wait(reducedMotion.matches ? 0 : 180);
         gate.classList.add('is-dissolving');
-        await wait(reducedMotion.matches ? 0 : 380);
+        await wait(reducedMotion.matches ? 0 : 600);
         savePass(pass);
       } catch (error) {
+        gateCard.classList.remove('is-verifying');
         status.textContent = error.message;
       } finally {
         submit.disabled = false;
