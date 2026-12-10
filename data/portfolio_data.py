@@ -1,4 +1,5 @@
 from app.models import ArchiveEntry, CatalogItem, ProfileData
+from data.github_repositories import GITHUB_REPOSITORY_ITEMS
 
 
 PROFILE_DATA = ProfileData(
@@ -12,7 +13,8 @@ PROFILE_DATA = ProfileData(
     phone="+91 7439138261",
     location="Potheri, Kattankulathur, Chennai, Tamil Nadu - 603203",
     github_url="https://github.com/Mainak156",
-    linkedin_url="http://linkedin.com/in/techmainak001/",
+    linkedin_url="https://www.linkedin.com/in/techmainak001/",
+    instagram_url="https://www.instagram.com/mainak_builds/",
     elevator_pitch=(
         "I'm Mainak, a final-year CSE (AI & ML) undergrad at SRMIST "
         "(9.42 CGPA). Browse my builds like products—check the architecture "
@@ -32,6 +34,10 @@ PROFILE_DATA = ProfileData(
             "NLTK",
             "spaCy",
             "Groq API",
+        ],
+        "AI / Agentic Tooling": [
+            "MCP (Model Context Protocol)",
+            "Claude Code",
         ],
         "Machine Learning & Data": [
             "Python",
@@ -54,11 +60,9 @@ PROFILE_DATA = ProfileData(
             "Flask",
             "Streamlit",
             "Pydantic",
-            "Typer",
             "pytest",
         ],
         "Core CS & Tooling": [
-            "C",
             "Git",
             "GitHub",
             "VSCode",
@@ -79,7 +83,10 @@ PROFILE_DATA = ProfileData(
             id="proofrag",
             title="ProofRAG — Evidence-Verified Retrieval-Augmented Generation Framework",
             category="project",
-            domain_tags=["RAG & LLM Reliability", "Full-Stack & Systems"],
+            domain_tags=[
+                "RAG & LLM Reliability",
+                "Full-Stack & Enterprise Systems",
+            ],
             is_featured_domain=True,
             priority_rank=1,
             subtitle="Personal project — Sep 2026 – Oct 2026",
@@ -105,7 +112,6 @@ PROFILE_DATA = ProfileData(
                 "PyMuPDF",
                 "NLTK",
                 "Pydantic",
-                "Typer",
                 "pytest",
             ],
             proof_label="8 automated pytest modules",
@@ -114,7 +120,10 @@ PROFILE_DATA = ProfileData(
             id="agentic-ai-guardrails",
             title="Guardrails for Agentic AI Systems",
             category="experience",
-            domain_tags=["Agentic AI Guardrails", "RAG & LLM Reliability"],
+            domain_tags=[
+                "Agentic AI & Guardrails",
+                "RAG & LLM Reliability",
+            ],
             is_featured_domain=True,
             priority_rank=2,
             subtitle="Samsung PRISM Research Intern — Apr 2025 – Sep 2025",
@@ -140,7 +149,10 @@ PROFILE_DATA = ProfileData(
                 "Classification System"
             ),
             category="experience",
-            domain_tags=["NLP & Applied ML", "Full-Stack & Systems"],
+            domain_tags=[
+                "Applied ML & Predictive Analytics",
+                "Full-Stack & Enterprise Systems",
+            ],
             is_featured_domain=True,
             priority_rank=3,
             subtitle="High Court at Calcutta — IT Department — Jun 2025 – Jul 2025",
@@ -174,7 +186,10 @@ PROFILE_DATA = ProfileData(
             id="ai-exam-preparation",
             title="AI Exam Preparation & Auto-Evaluation System",
             category="project",
-            domain_tags=["RAG & LLM Reliability", "NLP & Applied ML"],
+            domain_tags=[
+                "RAG & LLM Reliability",
+                "Applied ML & Predictive Analytics",
+            ],
             is_featured_domain=True,
             priority_rank=4,
             subtitle="SRMIST — Aug 2025 – Oct 2026",
@@ -201,7 +216,10 @@ PROFILE_DATA = ProfileData(
             id="industrial-iot-dashboarding",
             title="Industrial IoT Data Visualization & Dashboarding",
             category="experience",
-            domain_tags=["Industrial IoT", "Full-Stack & Systems"],
+            domain_tags=[
+                "IoT, Digital Twins & Edge Systems",
+                "Full-Stack & Enterprise Systems",
+            ],
             is_featured_domain=True,
             priority_rank=5,
             subtitle=(
@@ -219,12 +237,15 @@ PROFILE_DATA = ProfileData(
             ],
             tech_stack=["IoT Analytics", "Data Visualization", "Dashboards"],
         ),
+        *GITHUB_REPOSITORY_ITEMS,
+    ],
+    secondary_items=[
         CatalogItem(
             id="btech-cse-ai-ml",
             title="B.Tech CSE (AI & ML) — SRM Institute of Science and Technology",
             category="education",
-            domain_tags=["NLP & Applied ML", "Full-Stack & Systems"],
-            is_featured_domain=True,
+            domain_tags=[],
+            is_featured_domain=False,
             priority_rank=6,
             subtitle="SRMIST — 2027 · CGPA 9.42/10",
             location="Kattankulathur, Chennai",
@@ -243,13 +264,11 @@ PROFILE_DATA = ProfileData(
             ],
             proof_label="CGPA 9.42/10",
         ),
-    ],
-    secondary_items=[
         CatalogItem(
             id="nptel-introduction-to-machine-learning",
             title="Introduction to Machine Learning",
             category="certification",
-            domain_tags=["NLP & Applied ML"],
+            domain_tags=["Applied ML & Predictive Analytics"],
             is_featured_domain=False,
             priority_rank=7,
             subtitle="NPTEL (IIT Kharagpur / SWAYAM) — Oct 2025",
@@ -265,7 +284,7 @@ PROFILE_DATA = ProfileData(
             id="dreamland-class-xii",
             title="Dreamland School — Class XII",
             category="education",
-            domain_tags=["Full-Stack & Systems"],
+            domain_tags=["Full-Stack & Enterprise Systems"],
             is_featured_domain=False,
             priority_rank=8,
             subtitle="CISCE MPC — 2023",
@@ -278,7 +297,7 @@ PROFILE_DATA = ProfileData(
             id="dreamland-class-x",
             title="Dreamland School — Class X",
             category="education",
-            domain_tags=["Full-Stack & Systems"],
+            domain_tags=["Full-Stack & Enterprise Systems"],
             is_featured_domain=False,
             priority_rank=9,
             subtitle="CISCE Science with Computer Application — 2021",

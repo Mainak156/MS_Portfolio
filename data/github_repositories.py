@@ -1,0 +1,225 @@
+from app.models import CatalogItem
+
+
+_DOMAIN_BY_REPOSITORY = {
+    "AgentBlackBox": ["Agentic AI & Guardrails"],
+    "AI-RECEIPE-FINDER": ["Full-Stack & Enterprise Systems"],
+    "Basic-calculator": ["Full-Stack & Enterprise Systems"],
+    "Breast-Cancer-Detection-Ananlysis": ["Applied ML & Predictive Analytics"],
+    "CBTC": ["Full-Stack & Enterprise Systems"],
+    "Chat-With-PDF": ["RAG & LLM Reliability"],
+    "chatbot": ["Full-Stack & Enterprise Systems"],
+    "Digital-Prescription": ["Full-Stack & Enterprise Systems"],
+    "DimenSys-AI": ["Applied ML & Predictive Analytics"],
+    "ExamPrep-Assistant": ["RAG & LLM Reliability"],
+    "Format-Guard": ["Agentic AI & Guardrails"],
+    "FRSORSNCD": ["Algorithms & Core CS"],
+    "Gatekeeper-AI": ["Agentic AI & Guardrails"],
+    "Gender-classification": ["Computer Vision & Deep Learning"],
+    "GSCDP": ["Applied ML & Predictive Analytics"],
+    "Guess-The-Number": ["Algorithms & Core CS"],
+    "Hate-Speech-Classification": ["Applied ML & Predictive Analytics"],
+    "Iris-Classification": ["Applied ML & Predictive Analytics"],
+    "Literature-Survey-Automation": ["RAG & LLM Reliability"],
+    "Mainak156": ["Full-Stack & Enterprise Systems"],
+    "MantraMitra": ["Full-Stack & Enterprise Systems"],
+    "Movie-Recommendation-System": ["Applied ML & Predictive Analytics"],
+    "MS_Portfolio": ["Full-Stack & Enterprise Systems"],
+    "MyCompiler": ["Algorithms & Core CS"],
+    "N-Queen-Problem-Solver": ["Algorithms & Core CS"],
+    "OMNITEXT-AI": ["RAG & LLM Reliability"],
+    "Online_Voting_System_Genesis": ["Full-Stack & Enterprise Systems"],
+    "Open-cv-basics": ["Computer Vision & Deep Learning"],
+    "Portfolio-MainakSen": ["Full-Stack & Enterprise Systems"],
+    "Prodigy-InfoTech-Internship": ["Applied ML & Predictive Analytics"],
+    "ProofRAG": ["RAG & LLM Reliability"],
+    "Provenly": ["Agentic AI & Guardrails"],
+    "psychic-octo-fiesta": ["Algorithms & Core CS"],
+    "Renewable-Energy-Calculator": ["IoT, Digital Twins & Edge Systems"],
+    "Restaurants_Operation": ["Applied ML & Predictive Analytics"],
+    "ROAD-GuardNet": ["Computer Vision & Deep Learning"],
+    "Self-Pruning-Neural-Network": ["Computer Vision & Deep Learning"],
+    "sentiment-analysis": ["Applied ML & Predictive Analytics"],
+    "Student-Management-System": ["Full-Stack & Enterprise Systems"],
+    "Trading-Bot-PrimetradeAI": ["Applied ML & Predictive Analytics"],
+    "University-exam-scheduler": ["Algorithms & Core CS"],
+}
+
+
+_REPOSITORIES = [
+    ("AgentBlackBox", None, "Python", [], 0),
+    ("AI-RECEIPE-FINDER", None, "Python", [], 0),
+    ("Basic-calculator", "Basic Calculator app using HTML, CSS & JS", "HTML", [], 1),
+    (
+        "Breast-Cancer-Detection-Ananlysis",
+        "Classifies whether a breast cancer is malignant or benign based on numerical data",
+        "Jupyter Notebook",
+        [],
+        0,
+    ),
+    (
+        "CBTC",
+        "This repo contains the tasks I did as an intern @ CipherByte Technologies",
+        None,
+        [],
+        0,
+    ),
+    (
+        "Chat-With-PDF",
+        "This is basically a RAG application which is powered by TinyLlama and Bart to help students ask questions and generate summaries of their pdfs.",
+        "Python",
+        [],
+        0,
+    ),
+    ("chatbot", "A chatbot with whom you can converse", None, [], 0),
+    ("Digital-Prescription", None, "Python", [], 0),
+    ("DimenSys-AI", None, "Python", [], 0),
+    ("ExamPrep-Assistant", None, "Python", [], 0),
+    ("Format-Guard", None, "Python", [], 0),
+    ("FRSORSNCD", None, "Python", [], 0),
+    ("Gatekeeper-AI", None, "Jupyter Notebook", [], 0),
+    (
+        "Gender-classification",
+        "Developed a model using CNN and using that along with Yolo (v8) to classify male and female in real time.",
+        "Jupyter Notebook",
+        [],
+        0,
+    ),
+    ("GSCDP", None, "Jupyter Notebook", [], 0),
+    ("Guess-The-Number", None, "Python", [], 0),
+    ("Hate-Speech-Classification", None, "Jupyter Notebook", [], 0),
+    (
+        "Iris-Classification",
+        "Basic Classification problem of Iris flower",
+        "Jupyter Notebook",
+        [],
+        1,
+    ),
+    ("Literature-Survey-Automation", None, "Python", [], 0),
+    ("Mainak156", None, None, [], 0),
+    ("MantraMitra", None, "JavaScript", [], 0),
+    (
+        "Movie-Recommendation-System",
+        "Recommends movies based user's interests",
+        "Jupyter Notebook",
+        [],
+        0,
+    ),
+    ("MS_Portfolio", None, "Python", [], 0),
+    ("MyCompiler", None, "C", [], 0),
+    (
+        "N-Queen-Problem-Solver",
+        "An interactive visualizer for the N-Queens problem, demonstrating how backtracking finds solutions for different board sizes.",
+        "TypeScript",
+        [],
+        0,
+    ),
+    ("OMNITEXT-AI", None, "Python", [], 0),
+    ("Online_Voting_System_Genesis", None, "C++", [], 1),
+    (
+        "Open-cv-basics",
+        "This repo has the basic codes for learning OpenCV using Python. It has the codes for loading an image, detecting colors, corners, using templates to detect in a picture and face and eye detecting",
+        "Python",
+        [],
+        0,
+    ),
+    (
+        "Portfolio-MainakSen",
+        "My Portfolio using HTML and CSS",
+        "HTML",
+        [],
+        0,
+    ),
+    (
+        "Prodigy-InfoTech-Internship",
+        "This repo contains the tasks of my Machine Learning Internship at Prodigy InfoTech.",
+        "Jupyter Notebook",
+        [],
+        1,
+    ),
+    ("ProofRAG", None, "Python", [], 0),
+    (
+        "Provenly",
+        "Provenly — The evidence layer for consequential AI-agent actions.",
+        "TypeScript",
+        [],
+        0,
+    ),
+    ("psychic-octo-fiesta", None, "Java", [], 0),
+    (
+        "Renewable-Energy-Calculator",
+        "Project by Mainak Sen, Yukta Bhardwaj, and Ganjikunta Tarunika",
+        "Java",
+        [],
+        0,
+    ),
+    (
+        "Restaurants_Operation",
+        "This repo contains the tasks of my Machine Learning Internship at Cognifyz Technologies.",
+        "Jupyter Notebook",
+        [],
+        1,
+    ),
+    ("ROAD-GuardNet", None, "Jupyter Notebook", [], 0),
+    ("Self-Pruning-Neural-Network", None, "Jupyter Notebook", [], 0),
+    ("sentiment-analysis", None, "Jupyter Notebook", [], 0),
+    (
+        "Student-Management-System",
+        "A **Java-based Student Management System** with a graphical user interface (GUI), built using **Swing**, and integrated with **MySQL** to manage student data effectively.",
+        "Java",
+        [],
+        0,
+    ),
+    ("Trading-Bot-PrimetradeAI", None, "Python", [], 0),
+    (
+        "University-exam-scheduler",
+        "Automated exam timetable scheduler using Graph Coloring and Backtracking, ensuring conflict-free scheduling for students.",
+        "TypeScript",
+        [],
+        0,
+    ),
+]
+
+
+def _repository_item(
+    name: str,
+    description: str | None,
+    language: str | None,
+    topics: list[str],
+    stars: int,
+    priority_rank: int,
+) -> CatalogItem:
+    summary = description or (
+        f"Public GitHub repository {name}; inspect the source for implementation details."
+    )
+    language_label = language or "Not specified"
+    highlights = [
+        summary,
+        f"Primary language: {language_label}",
+        f"GitHub stars: {stars}",
+    ]
+    if topics:
+        highlights.append(f"Topics: {', '.join(topics)}")
+    return CatalogItem(
+        id=f"github-{name.lower().replace('_', '-').replace(' ', '-')}",
+        title=name,
+        category="project",
+        domain_tags=_DOMAIN_BY_REPOSITORY[name],
+        is_featured_domain=False,
+        priority_rank=priority_rank,
+        subtitle=f"GitHub repository · {language_label}",
+        summary=summary,
+        highlights=highlights,
+        tech_stack=[language] if language and language != "C" else [],
+        proof_label=f"{language_label} · {stars} star{'s' if stars != 1 else ''}",
+        url=f"https://github.com/Mainak156/{name}",
+        primary_language=language_label,
+        topics=topics,
+        stars=stars,
+    )
+
+
+GITHUB_REPOSITORY_ITEMS = [
+    _repository_item(*repository, priority_rank=100 + index)
+    for index, repository in enumerate(_REPOSITORIES)
+]

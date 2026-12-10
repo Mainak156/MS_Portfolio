@@ -104,7 +104,10 @@ def generate_tailored_pdf(
     pdf.cell(
         0,
         5,
-        _sanitize_pdf_text(f"{profile.github_url} | {profile.linkedin_url}"),
+        _sanitize_pdf_text(
+            f"{profile.github_url} | {profile.linkedin_url} | "
+            f"{profile.instagram_url}"
+        ),
         ln=1,
     )
 

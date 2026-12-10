@@ -24,6 +24,13 @@ def _catalog_document(item: CatalogItem) -> RAGDocument:
     location = f"\nLocation: {item.location}" if item.location else ""
     proof = f"\nProof: {item.proof_label}" if item.proof_label else ""
     url = f"\nReference: {item.url}" if item.url else ""
+    language = (
+        f"\nPrimary language: {item.primary_language}"
+        if item.primary_language
+        else ""
+    )
+    topics = f"\nTopics: {', '.join(item.topics)}" if item.topics else ""
+    stars = f"\nGitHub stars: {item.stars}" if item.url else ""
     text = (
         f"Portfolio item: {item.title}\n"
         f"Category: {item.category}\n"
@@ -32,7 +39,7 @@ def _catalog_document(item: CatalogItem) -> RAGDocument:
         f"Summary: {item.summary}\n"
         f"Highlights:\n- " + "\n- ".join(item.highlights) + "\n"
         f"Technology stack: {', '.join(item.tech_stack)}"
-        f"{proof}{url}"
+        f"{proof}{url}{language}{topics}{stars}"
     )
     metadata: dict[str, Any] = {
         "source_type": "catalog_item",
@@ -46,6 +53,9 @@ def _catalog_document(item: CatalogItem) -> RAGDocument:
         "priority_rank": item.priority_rank,
         "proof_label": item.proof_label,
         "url": item.url,
+        "primary_language": item.primary_language,
+        "topics": ", ".join(item.topics),
+        "stars": item.stars,
     }
     return {
         "id": f"catalog-{item.id}",

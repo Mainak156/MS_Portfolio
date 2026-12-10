@@ -33,6 +33,14 @@ class CatalogItem(BaseModel):
     tech_stack: list[str]
     proof_label: str = ""
     url: str = ""
+    primary_language: str = ""
+    topics: list[str] = []
+    stars: int = 0
+
+    def get(self, key: str, default: object = None) -> object:
+        if key == "domain":
+            return self.domain_tags[0] if self.domain_tags else default
+        return self.model_dump().get(key, default)
 
 
 class ArchiveEntry(BaseModel):
@@ -51,6 +59,7 @@ class ProfileData(BaseModel):
     location: str
     github_url: str
     linkedin_url: str
+    instagram_url: str
     elevator_pitch: str
     skills_grouped: dict[str, list[str]]
     languages: list[str]
@@ -63,3 +72,8 @@ class ProfileData(BaseModel):
             [*self.featured_items, *self.secondary_items],
             key=lambda item: item.priority_rank,
         )
+
+    def get(self, key: str, default: object = None) -> object:
+        if key == "projects":
+            return self.featured_items
+        return self.model_dump().get(key, default)

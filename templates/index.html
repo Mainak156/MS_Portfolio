@@ -69,6 +69,10 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 8.2H1.9V22h3.3V8.2ZM3.55 2A1.95 1.95 0 1 0 3.55 5.9 1.95 1.95 0 0 0 3.55 2ZM22 14.2c0-4.15-2.22-6.08-5.18-6.08a4.48 4.48 0 0 0-4.07 2.24V8.2H9.42V22h3.33v-6.83c0-1.8.34-3.55 2.58-3.55 2.2 0 2.23 2.06 2.23 3.67V22H22v-7.8Z"/></svg>
               LinkedIn
             </a>
+            <a href="{{ profile.instagram_url }}" target="_blank" rel="noreferrer" aria-label="Instagram">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7Zm5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm5.5-3.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></svg>
+              Instagram
+            </a>
           </div>
         </div>
         <div class="hero-console" aria-label="Engineering system status">
@@ -104,14 +108,14 @@
       </div>
 
       <div id="domain-pills" class="filter-pills" aria-label="Filter catalog">
-        {% for domain in ['All Domain', 'RAG & LLM Reliability', 'Agentic AI Guardrails', 'NLP & Applied ML', 'Full-Stack & Systems', 'Industrial IoT'] %}
-        <button type="button" data-domain="{{ domain }}" class="domain-pill{% if domain == 'All Domain' %} active{% endif %}">{{ domain }}</button>
+        {% for domain in ['All Domains', 'RAG & LLM Reliability', 'Agentic AI & Guardrails', 'Computer Vision & Deep Learning', 'Applied ML & Predictive Analytics', 'Full-Stack & Enterprise Systems', 'IoT, Digital Twins & Edge Systems', 'Algorithms & Core CS'] %}
+        <button type="button" data-domain="{{ domain }}" class="domain-pill{% if domain == 'All Domains' %} active{% endif %}">{{ domain }}</button>
         {% endfor %}
       </div>
 
       <div id="catalog-grid" class="catalog-grid">
         {% for item in featured_items %}
-        <article class="product-card" data-item-id="{{ item.id }}" data-domain="{{ item.domain_tags|join(',') }}" data-search="{{ (item.title ~ ' ' ~ item.subtitle ~ ' ' ~ item.summary ~ ' ' ~ item.tech_stack|join(' ') ~ ' ' ~ item.highlights|join(' '))|lower }}">
+        <article class="product-card" data-item-id="{{ item.id }}" data-domain="{{ item.domain_tags|join(',') }}" data-search="{{ (item.title ~ ' ' ~ item.subtitle ~ ' ' ~ item.summary ~ ' ' ~ item.tech_stack|join(' ') ~ ' ' ~ item.highlights|join(' ') ~ ' ' ~ item.primary_language ~ ' ' ~ item.topics|join(' '))|lower }}">
           <div class="card-top">
             <div>
               <span class="category-pill">{{ item.category }}</span>
@@ -157,6 +161,26 @@
           <span class="stack-number">0{{ loop.index }}</span>
           <h3>{{ group }}</h3>
           <div>{% for skill in skills %}<span>{{ skill }}</span>{% endfor %}</div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="education" class="archive-section section-shell">
+      <div class="section-heading">
+        <div>
+          <p class="kicker">Education</p>
+          <h2>Academic foundation.</h2>
+        </div>
+      </div>
+      <div class="secondary-grid">
+        {% for item in education_items %}
+        <article class="secondary-card" data-item-id="{{ item.id }}">
+          <span class="category-pill">{{ item.category }}</span>
+          <h4>{{ item.title }}</h4>
+          <p>{{ item.subtitle }}</p>
+          <div class="proof-label"><span>PROOF</span>{{ item.proof_label }}</div>
+          <button type="button" data-shortlist="{{ item.id }}" class="text-button">+ Shortlist</button>
         </article>
         {% endfor %}
       </div>
@@ -212,6 +236,11 @@
   <footer>
     <div><strong>MAINAK.STORE</strong><span>AI &amp; Systems Engineering</span></div>
     <p>Designed to be inspected, tested, and remembered.</p>
+    <div class="social-links">
+      <a href="{{ profile.github_url }}" target="_blank" rel="noreferrer">GitHub</a>
+      <a href="{{ profile.linkedin_url }}" target="_blank" rel="noreferrer">LinkedIn</a>
+      <a href="{{ profile.instagram_url }}" target="_blank" rel="noreferrer">Instagram</a>
+    </div>
     <a href="#top">Back to top ↑</a>
   </footer>
 
@@ -279,6 +308,7 @@
       <ul id="detail-highlights" class="detail-highlights"></ul>
       <h3>Architecture &amp; Stack</h3>
       <div id="detail-stack" class="stack-tags"></div>
+      <div id="detail-repository-meta" class="stack-tags"></div>
       <div class="detail-actions">
         <button id="detail-ask" type="button" class="button button-secondary">Ask AI about this</button>
         <button id="detail-shortlist" type="button" class="button button-primary">+ Shortlist</button>
@@ -317,7 +347,7 @@
 
   <script>
     const catalogItems = [
-      {% for item in featured_items + secondary_items %}
+      {% for item in featured_items + secondary_items + education_items %}
       {{ item.model_dump() | tojson }},
       {% endfor %}
     ];
@@ -474,10 +504,10 @@
 
     function applyFilters() {
       const query = document.getElementById('store-search').value.trim().toLowerCase();
-      const activeDomain = document.querySelector('.domain-pill.active')?.dataset.domain || 'All Domain';
+      const activeDomain = document.querySelector('.domain-pill.active')?.dataset.domain || 'All Domains';
       let visible = 0;
       document.querySelectorAll('.product-card').forEach(card => {
-        const domainMatch = activeDomain === 'All Domain' || card.dataset.domain.split(',').includes(activeDomain);
+        const domainMatch = activeDomain === 'All Domains' || card.dataset.domain.split(',').includes(activeDomain);
         const searchMatch = !query || card.dataset.search.includes(query);
         const show = domainMatch && searchMatch;
         card.hidden = !show;
@@ -538,6 +568,18 @@
         const span = document.createElement('span');
         span.textContent = text;
         stack.appendChild(span);
+      });
+      const repositoryMeta = document.getElementById('detail-repository-meta');
+      repositoryMeta.replaceChildren();
+      const repositoryDetails = [
+        item.primary_language ? `Primary language: ${item.primary_language}` : '',
+        item.topics?.length ? `Topics: ${item.topics.join(', ')}` : '',
+        item.url ? `GitHub stars: ${item.stars}` : ''
+      ].filter(Boolean);
+      repositoryDetails.forEach(text => {
+        const span = document.createElement('span');
+        span.textContent = text;
+        repositoryMeta.appendChild(span);
       });
       const link = document.getElementById('detail-link');
       link.hidden = !item.url;

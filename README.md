@@ -12,7 +12,7 @@ pinned: false
 
 **B.Tech CSE (AI & ML) student at SRM Institute of Science and Technology (`2027`, CGPA `9.42/10`)**, focused on Retrieval-Augmented Generation (RAG), Agentic AI guardrails, applied NLP/ML, and backend/data systems.
 
-[GitHub](https://github.com/Mainak156) · [LinkedIn](http://linkedin.com/in/techmainak001/) · [Email](mailto:ms3844@srmist.edu.in)
+[GitHub](https://github.com/Mainak156) · [LinkedIn](https://www.linkedin.com/in/techmainak001/) · [Instagram](https://www.instagram.com/mainak_builds/) · [Email](mailto:ms3844@srmist.edu.in)
 
 ---
 

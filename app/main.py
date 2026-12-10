@@ -241,6 +241,12 @@ async def admin_visitors(
 async def index(request: Request) -> Any:
     profile: ProfileData = request.app.state.profile
     featured, secondary, archive = _catalog_groups(profile)
+    education_items = [
+        item for item in secondary if item.category == "education"
+    ]
+    secondary_items = [
+        item for item in secondary if item.category != "education"
+    ]
     return templates.TemplateResponse(
         request=request,
         name="index.html",
@@ -248,7 +254,8 @@ async def index(request: Request) -> Any:
             "request": request,
             "profile": profile,
             "featured_items": featured,
-            "secondary_items": secondary,
+            "secondary_items": secondary_items,
+            "education_items": education_items,
             "archive_entries": archive,
             "skills_grouped": _skills_grouped(profile),
             "rag_status": request.app.state.rag_status,
@@ -268,7 +275,7 @@ def _filter_catalog(
     def matches(item: CatalogItem) -> bool:
         domain_match = (
             not domain_key
-            or domain_key == "all domain"
+            or domain_key in {"all domain", "all domains"}
             or any(domain_key in tag.lower() for tag in item.domain_tags)
         )
         category_match = (
