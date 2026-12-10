@@ -480,6 +480,7 @@ def _generate_pitch(
     selected_items: list[CatalogItem],
     role_title: str,
     company_name: str,
+    custom_note: str,
 ) -> str:
     if not settings.nvidia_api_key.strip():
         return ""
@@ -496,6 +497,7 @@ def _generate_pitch(
         "targeting this role/company. Use only the supplied portfolio items. "
         f"Target: {target or 'the target role'}\n"
         f"Portfolio items: {item_titles}\n"
+        f"Requested emphasis: {custom_note.strip() or 'No extra emphasis.'}\n"
         "Do not invent metrics or claims."
     )
     response = client.chat.completions.create(
@@ -531,6 +533,7 @@ async def checkout_pdf(
                 selected,
                 payload.role_title,
                 payload.company_name,
+                payload.custom_note,
             )
         except Exception as exc:
             raise HTTPException(
@@ -556,7 +559,7 @@ async def checkout_pdf(
     return FileResponse(
         path=output_path,
         media_type="application/pdf",
-        filename="Mainak_Sen_Tailored_Brief.pdf",
+        filename=output_path.name,
     )
 
 

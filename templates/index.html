@@ -296,7 +296,7 @@
     <form id="checkout-form" class="checkout-form">
       <label>Target Role<input id="role-title" type="text" placeholder="e.g. AI Systems Engineer"></label>
       <label>Company Name<input id="company-name" type="text" placeholder="Company"></label>
-      <label>Custom Note<textarea id="custom-note" rows="3" placeholder="What should the brief emphasize?"></textarea></label>
+      <label>Emphasis / Custom Note<textarea id="custom-note" rows="3" placeholder="e.g. emphasize RAG reliability and production execution"></textarea></label>
       <label class="check-row"><input id="generate-pitch" type="checkbox"> Include AI-Generated Fit Pitch</label>
       <button id="download-pdf" type="submit">Checkout &amp; Download PDF Brief <span>→</span></button>
       <p id="checkout-status" aria-live="polite"></p>
@@ -922,7 +922,9 @@
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'Mainak_Sen_Tailored_Brief.pdf';
+        const disposition = response.headers.get('Content-Disposition') || '';
+        const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+        link.download = filenameMatch?.[1] || 'Mainak_Sen_Tailored_Brief.pdf';
         link.click();
         URL.revokeObjectURL(url);
         status.textContent = 'Brief downloaded.';
