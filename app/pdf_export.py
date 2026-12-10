@@ -1,101 +1,75 @@
-"""Executive-grade, role-tailored PDF export for the portfolio."""
+"""Clean, single-column, role-tailored PDF export."""
 
 from __future__ import annotations
 
+import html
 import re
-import unicodedata
 from pathlib import Path
 
-from fpdf import FPDF
+from reportlab.lib.colors import HexColor
+from reportlab.lib.enums import TA_LEFT
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import inch
+from reportlab.platypus import (
+    KeepTogether,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+)
 
 from app.config import settings
 from app.models import CatalogItem, ProfileData
 
 
-PAGE_WIDTH = 210
-PAGE_HEIGHT = 297
-LEFT_MARGIN = 17
-RIGHT_MARGIN = 17
-TOP_MARGIN = 16
-BOTTOM_MARGIN = 16
-CONTENT_WIDTH = PAGE_WIDTH - LEFT_MARGIN - RIGHT_MARGIN
+CHARCOAL = HexColor("#111827")
+BODY_TEXT = HexColor("#374151")
+DIVIDER = HexColor("#E5E7EB")
+MUTED = HexColor("#6B7280")
 
-COLORS = {
-    "background": (10, 15, 23),
-    "panel": (19, 26, 38),
-    "panel_alt": (24, 33, 48),
-    "white": (245, 248, 250),
-    "muted": (184, 196, 209),
-    "dim": (137, 151, 168),
-    "gold": (245, 158, 11),
-    "cyan": (56, 189, 248),
-    "cyan_soft": (125, 211, 252),
-    "border": (51, 65, 85),
-}
-
-_UNICODE_REPLACEMENTS = {
-    "\u2013": "-",
-    "\u2014": "-",
-    "\u2018": "'",
-    "\u2019": "'",
-    "\u201c": '"',
-    "\u201d": '"',
-    "\u2022": "-",
-    "\u2026": "...",
-    "\u2190": "<-",
-    "\u2192": "->",
-    "\u2194": "<->",
-    "\u00a0": " ",
-}
 _MARKDOWN_PATTERN = re.compile(r"(\*\*|__|`|#{1,6}\s)")
 _SENTENCE_PATTERN = re.compile(r"(?<=[.!?])\s+")
+_LOW_VALUE_SUMMARY = re.compile(
+    r"^(public github repository|github repository)",
+    re.IGNORECASE,
+)
+_LOW_VALUE_HIGHLIGHT = re.compile(
+    r"^(github stars:\s*0|public github repository|"
+    r"github repository .* inspect the source)",
+    re.IGNORECASE,
+)
 
 
-class _ExecutivePDF(FPDF):
-    def header(self) -> None:
-        self.set_fill_color(*COLORS["background"])
-        self.rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT, style="F")
-
-    def footer(self) -> None:
-        self.set_y(-10)
-        self.set_draw_color(*COLORS["border"])
-        self.line(LEFT_MARGIN, self.get_y(), PAGE_WIDTH - RIGHT_MARGIN, self.get_y())
-        self.set_text_color(*COLORS["dim"])
-        self.set_font("Helvetica", "", 7)
-        self.cell(
-            0,
-            5,
-            _sanitize_pdf_text(
-                f"MAINAK SEN | EXECUTIVE CANDIDATE DOSSIER | {self.page_no()}"
-            ),
-            align="R",
-        )
-
-
-def _sanitize_pdf_text(value: str) -> str:
-    """Normalize portfolio text to stable, core-font-safe ASCII."""
+def _clean_text(value: str) -> str:
     text = str(value)
-    for source, replacement in _UNICODE_REPLACEMENTS.items():
+    for source, replacement in (
+        ("\u2013", "-"),
+        ("\u2014", "-"),
+        ("\u2018", "'"),
+        ("\u2019", "'"),
+        ("\u201c", '"'),
+        ("\u201d", '"'),
+        ("\u2022", "-"),
+        ("\u2026", "..."),
+        ("\u00a0", " "),
+    ):
         text = text.replace(source, replacement)
     text = _MARKDOWN_PATTERN.sub("", text)
-    text = unicodedata.normalize("NFKD", text)
-    text = text.encode("ascii", "ignore").decode("ascii")
     return " ".join(text.split())
 
 
+def _paragraph_text(value: str) -> str:
+    return html.escape(_clean_text(value), quote=False)
+
+
 def _slug(value: str) -> str:
-    normalized = _sanitize_pdf_text(value).lower()
-    normalized = re.sub(r"[^a-z0-9]+", "-", normalized).strip("-")
-    return normalized[:48]
+    normalized = re.sub(r"[^a-z0-9]+", "-", _clean_text(value).lower())
+    return normalized.strip("-")[:48]
 
 
 def tailored_pdf_filename(role_title: str = "", company_name: str = "") -> str:
-    """Build a distinct, filesystem-safe filename for the requested brief."""
-    parts = [
-        part
-        for part in (_slug(role_title), _slug(company_name))
-        if part
-    ]
+    """Create a role/company-specific, filesystem-safe filename."""
+    parts = [part for part in (_slug(role_title), _slug(company_name)) if part]
     suffix = "_".join(parts)
     return (
         f"Mainak_Sen_{suffix}_Brief.pdf"
@@ -104,137 +78,141 @@ def tailored_pdf_filename(role_title: str = "", company_name: str = "") -> str:
     )
 
 
-def _set_font(
-    pdf: FPDF,
-    *,
-    size: float,
-    bold: bool = False,
-    color: tuple[int, int, int] | None = None,
-) -> None:
-    pdf.set_font("Helvetica", "B" if bold else "", size)
-    if color is not None:
-        pdf.set_text_color(*color)
+def _styles() -> dict[str, ParagraphStyle]:
+    sheet = getSampleStyleSheet()
+    common = {
+        "alignment": TA_LEFT,
+        "wordWrap": "LTR",
+        "splitLongWords": False,
+    }
+    return {
+        "name": ParagraphStyle(
+            "Name",
+            parent=sheet["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=18,
+            leading=22,
+            textColor=CHARCOAL,
+            spaceAfter=5,
+            **common,
+        ),
+        "subtitle": ParagraphStyle(
+            "Subtitle",
+            parent=sheet["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=11,
+            leading=15,
+            textColor=CHARCOAL,
+            spaceAfter=3,
+            **common,
+        ),
+        "target": ParagraphStyle(
+            "Target",
+            parent=sheet["Normal"],
+            fontSize=10.5,
+            leading=14.5,
+            textColor=BODY_TEXT,
+            spaceAfter=5,
+            **common,
+        ),
+        "section": ParagraphStyle(
+            "Section",
+            parent=sheet["Heading2"],
+            fontName="Helvetica-Bold",
+            fontSize=11,
+            leading=14,
+            textColor=CHARCOAL,
+            borderWidth=1,
+            borderColor=DIVIDER,
+            borderPadding=(0, 0, 5, 0),
+            spaceBefore=16,
+            spaceAfter=8,
+            keepWithNext=True,
+            **common,
+        ),
+        "item_title": ParagraphStyle(
+            "ItemTitle",
+            parent=sheet["Heading3"],
+            fontName="Helvetica-Bold",
+            fontSize=10.5,
+            leading=14,
+            textColor=CHARCOAL,
+            spaceBefore=10,
+            spaceAfter=3,
+            keepWithNext=True,
+            **common,
+        ),
+        "item_meta": ParagraphStyle(
+            "ItemMeta",
+            parent=sheet["Normal"],
+            fontSize=9.5,
+            leading=13,
+            textColor=MUTED,
+            spaceAfter=4,
+            **common,
+        ),
+        "body": ParagraphStyle(
+            "Body",
+            parent=sheet["Normal"],
+            fontSize=10,
+            leading=14.5,
+            textColor=BODY_TEXT,
+            spaceAfter=5,
+            **common,
+        ),
+        "bullet": ParagraphStyle(
+            "Bullet",
+            parent=sheet["Normal"],
+            fontSize=10,
+            leading=14.5,
+            textColor=BODY_TEXT,
+            leftIndent=16,
+            firstLineIndent=-10,
+            bulletIndent=0,
+            spaceAfter=3,
+            **common,
+        ),
+        "stack": ParagraphStyle(
+            "Stack",
+            parent=sheet["Normal"],
+            fontSize=9.5,
+            leading=13.5,
+            textColor=BODY_TEXT,
+            spaceBefore=3,
+            spaceAfter=7,
+            **common,
+        ),
+        "skill": ParagraphStyle(
+            "Skill",
+            parent=sheet["Normal"],
+            fontSize=10,
+            leading=14.5,
+            textColor=BODY_TEXT,
+            spaceAfter=5,
+            **common,
+        ),
+    }
 
 
-def _write_wrapped(
-    pdf: FPDF,
-    text: str,
-    *,
-    size: float,
-    color: tuple[int, int, int],
-    line_height: float,
-    indent: float = 0,
-) -> float:
-    pdf.set_x(LEFT_MARGIN + indent)
-    _set_font(pdf, size=size, color=color)
-    width = CONTENT_WIDTH - indent
-    pdf.multi_cell(width, line_height, _sanitize_pdf_text(text))
-    return pdf.get_y()
-
-
-def _section_title(pdf: FPDF, title: str) -> None:
-    pdf.ln(3)
-    _set_font(pdf, size=11, bold=True, color=COLORS["cyan"])
-    pdf.cell(0, 6, _sanitize_pdf_text(title), ln=1)
-    pdf.set_draw_color(*COLORS["border"])
-    pdf.line(LEFT_MARGIN, pdf.get_y(), PAGE_WIDTH - RIGHT_MARGIN, pdf.get_y())
-    pdf.ln(2)
-
-
-def _ensure_space(pdf: FPDF, needed: float) -> None:
-    if pdf.get_y() + needed > PAGE_HEIGHT - BOTTOM_MARGIN:
-        pdf.add_page()
-
-
-def _line_count(pdf: FPDF, text: str, width: float) -> int:
-    count = 0
-    for paragraph in _sanitize_pdf_text(text).split("\n"):
-        words = paragraph.split()
-        if not words:
-            count += 1
-            continue
-        current = words[0]
-        for word in words[1:]:
-            candidate = f"{current} {word}"
-            if pdf.get_string_width(candidate) <= width:
-                current = candidate
-            else:
-                count += 1
-                current = word
-        count += 1
-    return count
-
-
-def _bullet_list(
-    pdf: FPDF,
-    bullets: list[str],
-    *,
-    size: float = 9,
-    color: tuple[int, int, int] = COLORS["muted"],
-) -> None:
-    for bullet in bullets:
-        clean = _sanitize_pdf_text(bullet)
-        if not clean:
-            continue
-        _ensure_space(pdf, 12)
-        pdf.set_x(LEFT_MARGIN)
-        _set_font(pdf, size=size, bold=True, color=COLORS["gold"])
-        pdf.cell(5, size * 0.48, "-", align="L")
-        pdf.set_x(LEFT_MARGIN + 5)
-        _set_font(pdf, size=size, color=color)
-        pdf.multi_cell(CONTENT_WIDTH - 5, size * 0.48, clean)
-
-
-def _draw_pill_row(
-    pdf: FPDF,
-    tags: list[str],
-    *,
-    size: float = 7.5,
-) -> None:
-    if not tags:
-        return
-    _set_font(pdf, size=size, bold=True, color=COLORS["cyan_soft"])
-    x = LEFT_MARGIN
-    y = pdf.get_y()
-    gap = 2
-    line_height = 5.5
-    for tag in tags:
-        clean = _sanitize_pdf_text(tag)
-        if not clean:
-            continue
-        width = min(pdf.get_string_width(clean) + 5, CONTENT_WIDTH)
-        if x + width > PAGE_WIDTH - RIGHT_MARGIN:
-            x = LEFT_MARGIN
-            y += line_height + 2
-        _ensure_space(pdf, line_height + 2)
-        if y + line_height > PAGE_HEIGHT - BOTTOM_MARGIN:
-            pdf.add_page()
-            y = pdf.get_y()
-        pdf.set_fill_color(*COLORS["panel_alt"])
-        pdf.set_draw_color(*COLORS["border"])
-        pdf.rect(x, y, width, line_height, style="FD")
-        pdf.set_xy(x, y)
-        pdf.cell(width, line_height, clean, align="C")
-        x += width + gap
-    pdf.set_y(y + line_height + 2)
+def _section_heading(styles: dict[str, ParagraphStyle], title: str) -> Paragraph:
+    return Paragraph(
+        _paragraph_text(title.upper()),
+        styles["section"],
+    )
 
 
 def _role_keywords(role_title: str) -> set[str]:
     role = role_title.lower()
-    keywords: set[str] = set()
+    terms: set[str] = set()
     if any(word in role for word in ("rag", "genai", "llm", "agent", "ai")):
-        keywords.update(
-            ("rag", "llm", "agent", "guardrail", "chroma", "langchain", "mcp")
-        )
+        terms.update(("rag", "llm", "agent", "guardrail", "chroma", "langchain", "mcp"))
     if any(word in role for word in ("backend", "systems", "full-stack", "software")):
-        keywords.update(
-            ("fastapi", "sql", "postgres", "spring", "laravel", "full-stack", "api")
-        )
+        terms.update(("fastapi", "sql", "postgres", "spring", "laravel", "api"))
     if any(word in role for word in ("ml", "machine learning", "data")):
-        keywords.update(("ml", "machine learning", "nlp", "tf-idf", "classification"))
+        terms.update(("ml", "machine learning", "nlp", "tf-idf", "classification"))
     if any(word in role for word in ("product", "founder")):
-        keywords.update(("product", "full-stack", "app", "system", "delivery"))
-    return keywords
+        terms.update(("product", "full-stack", "app", "system", "delivery"))
+    return terms
 
 
 def _rank_items(
@@ -267,7 +245,7 @@ def _rank_items(
     return sorted(selected_items, key=score, reverse=True)
 
 
-def _tailored_fit_bullets(
+def _fit_bullets(
     role_title: str,
     company_name: str,
     custom_note: str,
@@ -279,18 +257,13 @@ def _tailored_fit_bullets(
     bullets: list[str] = []
 
     if ai_summary.strip():
-        sentences = [
-            sentence.strip()
-            for sentence in _SENTENCE_PATTERN.split(ai_summary.strip())
-            if sentence.strip()
-        ]
-        bullets.extend(
-            f"Fit pitch: {sentence}" for sentence in sentences[:3]
-        )
+        for sentence in _SENTENCE_PATTERN.split(ai_summary.strip()):
+            if sentence.strip():
+                bullets.append(f"Fit pitch: {sentence.strip()}")
 
     if company:
         bullets.append(
-            f"Company fit: Mainak can connect his grounded AI and systems work "
+            f"Company fit: Mainak can connect grounded AI and systems execution "
             f"to {company} for the {role} priorities."
         )
     else:
@@ -302,158 +275,106 @@ def _tailored_fit_bullets(
     evidence = ", ".join(item.title for item in selected_items[:3])
     if evidence:
         bullets.append(f"Selected evidence: {evidence}.")
-
     if custom_note.strip():
         bullets.append(f"Requested emphasis: {custom_note.strip()}")
 
-    return bullets
+    return bullets[:5]
 
 
-def _deduplicate_highlights(item: CatalogItem) -> list[str]:
+def _clean_item_summary(item: CatalogItem) -> str:
+    summary = _clean_text(item.summary)
+    if _LOW_VALUE_SUMMARY.match(summary):
+        language = item.primary_language or (
+            item.tech_stack[0] if item.tech_stack else "software"
+        )
+        return f"GitHub project in {language}."
+    return summary
+
+
+def _clean_highlights(item: CatalogItem) -> list[str]:
     seen: set[str] = set()
-    deduplicated: list[str] = []
+    highlights: list[str] = []
+    summary = _clean_text(item.summary).lower()
     for line in item.highlights:
-        normalized = re.sub(r"\s+", " ", _sanitize_pdf_text(line)).lower()
-        if normalized and normalized not in seen:
-            seen.add(normalized)
-            deduplicated.append(line)
-    summary = re.sub(r"\s+", " ", _sanitize_pdf_text(item.summary)).lower()
-    return [
-        line
-        for line in deduplicated
-        if re.sub(r"\s+", " ", _sanitize_pdf_text(line)).lower() != summary
-    ]
+        clean = _clean_text(line)
+        normalized = clean.lower()
+        if (
+            not clean
+            or normalized in seen
+            or normalized == summary
+            or _LOW_VALUE_HIGHLIGHT.match(clean)
+        ):
+            continue
+        seen.add(normalized)
+        highlights.append(clean)
+    return highlights
 
 
-def _draw_item_card(
-    pdf: FPDF,
+def _item_flowables(
     item: CatalogItem,
     index: int,
-) -> None:
-    title = _sanitize_pdf_text(item.title)
-    subtitle = _sanitize_pdf_text(item.subtitle)
-    summary = _sanitize_pdf_text(item.summary)
-    highlights = _deduplicate_highlights(item)
-    stack = [_sanitize_pdf_text(tag) for tag in item.tech_stack if tag]
-
-    _set_font(pdf, size=11, bold=True, color=COLORS["white"])
-    title_lines = _line_count(pdf, title, CONTENT_WIDTH - 13)
-    subtitle_lines = _line_count(pdf, subtitle, CONTENT_WIDTH - 13)
-    summary_lines = _line_count(pdf, summary, CONTENT_WIDTH - 13)
-    highlight_lines = sum(
-        _line_count(pdf, line, CONTENT_WIDTH - 18) for line in highlights
-    )
-    estimated = (
-        12
-        + title_lines * 5.2
-        + subtitle_lines * 4.2
-        + summary_lines * 4.4
-        + highlight_lines * 4.2
-        + (len(stack) > 0) * 12
-    )
-    _ensure_space(pdf, min(estimated, 95))
-
-    card_y = pdf.get_y()
-    card_height = max(estimated, 30)
-    pdf.set_fill_color(*COLORS["panel"])
-    pdf.set_draw_color(*COLORS["border"])
-    pdf.rect(
-        LEFT_MARGIN,
-        card_y,
-        CONTENT_WIDTH,
-        card_height,
-        style="FD",
-    )
-    pdf.set_y(card_y + 4)
-
-    pdf.set_x(LEFT_MARGIN + 4)
-    _set_font(pdf, size=8, bold=True, color=COLORS["gold"])
-    pdf.cell(9, 5, f"{index:02d}", align="L")
-    pdf.set_x(LEFT_MARGIN + 13)
-    _set_font(pdf, size=11, bold=True, color=COLORS["white"])
-    pdf.multi_cell(CONTENT_WIDTH - 17, 5.2, title)
-
-    pdf.set_x(LEFT_MARGIN + 13)
-    _set_font(pdf, size=8.5, color=COLORS["cyan_soft"])
-    pdf.multi_cell(CONTENT_WIDTH - 17, 4.2, subtitle)
-
+    styles: dict[str, ParagraphStyle],
+) -> list[Paragraph | Spacer]:
+    title = f"{index}. {_paragraph_text(item.title)}"
+    meta = _paragraph_text(item.subtitle)
     if item.location:
-        pdf.set_x(LEFT_MARGIN + 13)
-        _set_font(pdf, size=8, color=COLORS["dim"])
-        pdf.cell(0, 4.2, _sanitize_pdf_text(item.location), ln=1)
+        meta += f" | {_paragraph_text(item.location)}"
 
-    pdf.set_x(LEFT_MARGIN + 13)
-    _write_wrapped(
-        pdf,
-        summary,
-        size=8.8,
-        color=COLORS["muted"],
-        line_height=4.4,
-        indent=13,
-    )
+    flowables: list[Paragraph | Spacer] = [
+        Paragraph(title, styles["item_title"]),
+        Paragraph(meta, styles["item_meta"]),
+        Paragraph(_paragraph_text(_clean_item_summary(item)), styles["body"]),
+    ]
 
-    for highlight in highlights[:4]:
-        pdf.set_x(LEFT_MARGIN + 13)
-        _set_font(pdf, size=8.5, bold=True, color=COLORS["gold"])
-        pdf.cell(4, 4.2, "-", align="L")
-        pdf.set_x(LEFT_MARGIN + 17)
-        _set_font(pdf, size=8.5, color=COLORS["muted"])
-        pdf.multi_cell(CONTENT_WIDTH - 17, 4.2, _sanitize_pdf_text(highlight))
+    for highlight in _clean_highlights(item):
+        flowables.append(
+            Paragraph(
+                _paragraph_text(highlight),
+                styles["bullet"],
+                bulletText="•",
+            )
+        )
 
+    stack = [tag for tag in item.tech_stack if tag]
     if stack:
-        pdf.set_x(LEFT_MARGIN + 13)
-        _draw_pill_row(pdf, stack[:10], size=7)
+        flowables.append(
+            Paragraph(
+                f"<b>Stack:</b> {_paragraph_text(', '.join(stack))}",
+                styles["stack"],
+            )
+        )
+    if item.url:
+        flowables.append(
+            Paragraph(
+                f'<link href="{html.escape(item.url, quote=True)}">'
+                f"{_paragraph_text(item.url)}</link>",
+                styles["body"],
+            )
+        )
+    flowables.append(Spacer(1, 4))
+    return flowables
 
-    pdf.ln(4)
 
-
-def _draw_header(
-    pdf: FPDF,
-    profile: ProfileData,
-    role_title: str,
-    company_name: str,
-) -> None:
-    pdf.set_fill_color(*COLORS["panel"])
-    pdf.rect(LEFT_MARGIN, TOP_MARGIN, CONTENT_WIDTH, 64, style="F")
-    pdf.set_y(TOP_MARGIN + 8)
-    pdf.set_x(LEFT_MARGIN + 6)
-    _set_font(pdf, size=24, bold=True, color=COLORS["white"])
-    pdf.cell(0, 11, _sanitize_pdf_text(profile.name), ln=1)
-
-    pdf.set_x(LEFT_MARGIN + 6)
-    _set_font(pdf, size=10, color=COLORS["gold"])
-    pdf.multi_cell(
-        CONTENT_WIDTH - 12,
-        5,
-        _sanitize_pdf_text(
-            "AI & Systems Engineer | GenAI, RAG, Agentic AI & Full-Stack Delivery"
-        ),
+def _header_footer(canvas, doc: SimpleDocTemplate) -> None:
+    canvas.saveState()
+    canvas.setFillColor(HexColor("#FFFFFF"))
+    canvas.rect(0, 0, A4[0], A4[1], fill=1, stroke=0)
+    canvas.setStrokeColor(DIVIDER)
+    canvas.setLineWidth(0.5)
+    canvas.line(
+        doc.leftMargin,
+        0.55 * inch,
+        A4[0] - doc.rightMargin,
+        0.55 * inch,
     )
-
-    target = " | ".join(
-        part
-        for part in (role_title.strip(), company_name.strip())
-        if part
+    canvas.setFont("Helvetica", 8)
+    canvas.setFillColor(MUTED)
+    canvas.drawRightString(
+        A4[0] - doc.rightMargin,
+        0.36 * inch,
+        f"MAINAK SEN | CANDIDATE DOSSIER | {doc.page}",
     )
-    if target:
-        pdf.set_x(LEFT_MARGIN + 6)
-        _set_font(pdf, size=9, bold=True, color=COLORS["cyan_soft"])
-        pdf.multi_cell(CONTENT_WIDTH - 12, 5, _sanitize_pdf_text(f"TARGET  {target}"))
-
-    pdf.set_x(LEFT_MARGIN + 6)
-    _set_font(pdf, size=8, color=COLORS["muted"])
-    pdf.cell(0, 4.5, _sanitize_pdf_text(profile.email), ln=1)
-
-    pdf.set_x(LEFT_MARGIN + 6)
-    _set_font(pdf, size=8, bold=True, color=COLORS["cyan_soft"])
-    link_width = 32
-    for label, url in (
-        ("GitHub", profile.github_url),
-        ("LinkedIn", profile.linkedin_url),
-        ("Instagram", profile.instagram_url),
-    ):
-        pdf.cell(link_width, 5, label, link=url)
-    pdf.ln(8)
+    canvas.restoreState()
 
 
 def generate_tailored_pdf(
@@ -464,36 +385,91 @@ def generate_tailored_pdf(
     custom_note: str = "",
     ai_summary: str = "",
 ) -> Path:
-    """Generate a tailored, executive-grade candidate dossier."""
+    """Generate a flowing, white-background, single-column candidate dossier."""
     exports_dir = Path(settings.exports_dir)
     exports_dir.mkdir(parents=True, exist_ok=True)
     output_path = exports_dir / tailored_pdf_filename(role_title, company_name)
 
-    pdf = _ExecutivePDF(orientation="P", unit="mm", format="A4")
-    pdf.set_margins(LEFT_MARGIN, TOP_MARGIN, RIGHT_MARGIN)
-    pdf.set_auto_page_break(auto=True, margin=BOTTOM_MARGIN)
-    pdf.add_page()
-    _draw_header(pdf, profile, role_title, company_name)
+    styles = _styles()
+    document = SimpleDocTemplate(
+        str(output_path),
+        pagesize=A4,
+        rightMargin=0.7 * inch,
+        leftMargin=0.7 * inch,
+        topMargin=0.7 * inch,
+        bottomMargin=0.7 * inch,
+        title="Mainak Sen - Tailored Candidate Dossier",
+        author="Mainak Sen",
+        allowSplitting=True,
+    )
+
+    flowables: list[Paragraph | Spacer | KeepTogether] = [
+        Paragraph(_paragraph_text(profile.name), styles["name"]),
+        Paragraph(
+            "AI & Systems Engineer | GenAI, RAG, Agentic AI & Full-Stack Delivery",
+            styles["subtitle"],
+        ),
+    ]
+
+    target = " | ".join(
+        part
+        for part in (role_title.strip(), company_name.strip())
+        if part
+    )
+    if target:
+        flowables.append(
+            Paragraph(
+                f"<b>Target:</b> {_paragraph_text(target)}",
+                styles["target"],
+            )
+        )
+
+    flowables.extend(
+        (
+            Paragraph(
+                f'<link href="{html.escape(profile.github_url, quote=True)}">'
+                "GitHub</link>  |  "
+                f'<link href="{html.escape(profile.linkedin_url, quote=True)}">'
+                "LinkedIn</link>  |  "
+                f'<link href="{html.escape(profile.instagram_url, quote=True)}">'
+                "Instagram</link>",
+                styles["target"],
+            ),
+            Spacer(1, 5),
+            _section_heading(styles, "TAILORED FIT"),
+        )
+    )
 
     ranked_items = _rank_items(selected_items, role_title, custom_note)
-    fit_bullets = _tailored_fit_bullets(
+    fit_bullets = _fit_bullets(
         role_title,
         company_name,
         custom_note,
         ranked_items,
         ai_summary,
     )
-    _section_title(pdf, "TAILORED ROLE & COMPANY FIT")
-    _bullet_list(pdf, fit_bullets)
+    for bullet in fit_bullets:
+        flowables.append(
+            Paragraph(
+                _paragraph_text(bullet),
+                styles["bullet"],
+                bulletText="•",
+            )
+        )
 
-    _section_title(pdf, "SHORTLISTED BUILDS & IMPACT")
+    flowables.append(_section_heading(styles, "SHORTLISTED PROJECTS & EXPERIENCE"))
     if ranked_items:
         for index, item in enumerate(ranked_items, start=1):
-            _draw_item_card(pdf, item, index)
+            flowables.extend(_item_flowables(item, index, styles))
     else:
-        _bullet_list(pdf, ["No shortlisted builds were supplied."])
+        flowables.append(
+            Paragraph(
+                "No shortlisted projects or experience were supplied.",
+                styles["body"],
+            )
+        )
 
-    _section_title(pdf, "RELEVANT SKILLS & EDUCATION")
+    flowables.append(_section_heading(styles, "TECHNICAL SKILLS"))
     role_terms = _role_keywords(role_title)
     note_terms = {
         word.lower()
@@ -507,38 +483,28 @@ def generate_tailored_pdf(
             1 for term in note_terms if term in text
         )
 
-    ranked_groups = sorted(
+    for group_name, skills in sorted(
         profile.skills_grouped.items(),
         key=skill_score,
         reverse=True,
-    )
-    for group_name, skills in ranked_groups:
-        _ensure_space(pdf, 22)
-        _set_font(pdf, size=9, bold=True, color=COLORS["gold"])
-        pdf.multi_cell(CONTENT_WIDTH, 4.8, _sanitize_pdf_text(group_name))
-        _write_wrapped(
-            pdf,
-            ", ".join(skills),
-            size=8.5,
-            color=COLORS["muted"],
-            line_height=4.2,
-            indent=3,
+    ):
+        flowables.append(
+            Paragraph(
+                f"<b>{_paragraph_text(group_name)}:</b> "
+                f"{_paragraph_text(', '.join(skills))}",
+                styles["skill"],
+            )
         )
 
-    _ensure_space(pdf, 20)
-    _set_font(pdf, size=9, bold=True, color=COLORS["gold"])
-    pdf.cell(0, 5, "EDUCATION", ln=1)
-    _write_wrapped(
-        pdf,
-        (
-            f"B.Tech CSE (AI & ML), SRMIST, graduating {profile.graduation_year}; "
-            "CGPA 9.42/10."
-        ),
-        size=8.5,
-        color=COLORS["muted"],
-        line_height=4.2,
-        indent=3,
+    flowables.append(_section_heading(styles, "EDUCATION"))
+    flowables.append(
+        Paragraph(
+            "<b>B.Tech in Computer Science &amp; Engineering (AI &amp; ML)</b>"
+            " - SRM Institute of Science and Technology (SRMIST)"
+            f" | Expected {profile.graduation_year} | CGPA: 9.42/10",
+            styles["body"],
+        )
     )
 
-    pdf.output(str(output_path))
+    document.build(flowables, onFirstPage=_header_footer, onLaterPages=_header_footer)
     return output_path

@@ -15,7 +15,7 @@ openai==1.61.0
 chromadb==0.6.3
 
 # PDF Resume Generator ("Checkout" Feature)
-fpdf2==2.8.2
+reportlab==4.4.9
 markdown==3.7
 
 # Utilities
