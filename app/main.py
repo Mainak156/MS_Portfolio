@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, field_validator
 from starlette.concurrency import iterate_in_threadpool
 
 from app.config import settings
+from app.catalog_search import filter_catalog
 from app.data_loader import get_profile_data
 from app.models import ArchiveEntry, CatalogItem, ProfileData
 from app.pdf_export import generate_tailored_pdf
@@ -263,41 +264,20 @@ async def index(request: Request) -> Any:
     )
 
 
-def _filter_catalog(
-    profile: ProfileData,
-    domain: str | None,
-    category: str | None,
-) -> tuple[list[CatalogItem], list[CatalogItem], list[ArchiveEntry]]:
-    featured, secondary, archive = _catalog_groups(profile)
-    domain_key = domain.strip().lower() if domain else ""
-    category_key = category.strip().lower() if category else ""
-
-    def matches(item: CatalogItem) -> bool:
-        domain_match = (
-            not domain_key
-            or domain_key in {"all domain", "all domains"}
-            or any(domain_key in tag.lower() for tag in item.domain_tags)
-        )
-        category_match = (
-            not category_key or category_key == item.category.lower()
-        )
-        return domain_match and category_match
-
-    return (
-        [item for item in featured if matches(item)],
-        [item for item in secondary if matches(item)],
-        archive,
-    )
-
-
 @app.get("/api/catalog")
 async def catalog(
     request: Request,
     domain: str | None = Query(default=None),
     category: str | None = Query(default=None),
+    q: str | None = Query(default=None),
 ) -> dict[str, Any]:
     profile: ProfileData = request.app.state.profile
-    featured, secondary, archive = _filter_catalog(profile, domain, category)
+    featured, secondary, archive = filter_catalog(
+        profile,
+        domain,
+        category,
+        q,
+    )
     return {
         "featured_items": [item.model_dump() for item in featured],
         "secondary_items": [item.model_dump() for item in secondary],

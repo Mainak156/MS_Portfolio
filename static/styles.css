@@ -213,7 +213,7 @@ button {
   height: 38px;
   justify-self: center;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr auto auto;
   gap: .55rem;
   align-items: center;
   padding: 0 .75rem;
@@ -255,6 +255,22 @@ button {
   border-radius: 5px;
   color: #64748B;
   font-size: .65rem;
+}
+
+.global-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-clear {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(100, 116, 139, .18);
+  color: var(--white);
+  cursor: pointer;
+  line-height: 1;
 }
 
 .nav-actions {
@@ -1036,6 +1052,20 @@ button {
   border-radius: 14px;
   color: var(--dim);
   text-align: center;
+}
+
+.empty-state p {
+  margin: 0 0 1rem;
+}
+
+.empty-state button {
+  padding: .55rem .85rem;
+  border: 1px solid rgba(56, 189, 248, .35);
+  border-radius: 999px;
+  background: rgba(56, 189, 248, .08);
+  color: var(--cyan-soft);
+  cursor: pointer;
+  font-weight: 700;
 }
 
 .stack-grid {

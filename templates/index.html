@@ -27,7 +27,8 @@
 
     <label class="global-search" for="store-search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.35-5.15a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg>
-      <input id="store-search" type="search" placeholder="Search projects, skills, experience…" autocomplete="off">
+      <input id="store-search" type="search" placeholder="Search projects, skills, experience…" autocomplete="off" aria-label="Search project catalog">
+      <button id="search-clear" class="search-clear" type="button" aria-label="Clear search" hidden>×</button>
       <kbd>/</kbd>
     </label>
 
@@ -157,7 +158,10 @@
         <span aria-hidden="true">＋</span>
         <span id="show-more-label">Show more projects</span>
       </button>
-      <div id="empty-catalog" class="empty-state" hidden>No catalog item matches your search or domain filter.</div>
+      <div id="empty-catalog" class="empty-state" hidden>
+        <p>No catalog item matches your search or domain filter.</p>
+        <button id="empty-search-clear" type="button">Clear search</button>
+      </div>
     </section>
 
     <section id="stack" class="stack-section section-shell">
@@ -379,6 +383,7 @@
     </div>
   </div>
 
+  <script src="/static/search.js"></script>
   <script>
     const catalogItems = [
       {% for item in featured_items + secondary_items + education_items %}
@@ -724,7 +729,8 @@
       let visible = 0;
       document.querySelectorAll('.product-card').forEach(card => {
         const domainMatch = activeDomain === 'All Domains' || card.dataset.domain.split(',').includes(activeDomain);
-        const searchMatch = !query || card.dataset.search.includes(query);
+        const item = itemMap[card.dataset.itemId];
+        const searchMatch = PortfolioSearch.matchesItem(item, query);
         const showcaseMatch = revealAll || card.dataset.showcase === 'true';
         const show = domainMatch && searchMatch && showcaseMatch;
         card.hidden = !show;
@@ -751,7 +757,22 @@
     document.querySelectorAll('.domain-pill').forEach(pill =>
       pill.addEventListener('click', () => setActiveDomain(pill.dataset.domain))
     );
-    document.getElementById('store-search').addEventListener('input', applyFilters);
+    PortfolioSearch.setupSearchControls({
+      input: document.getElementById('store-search'),
+      clearButton: document.getElementById('search-clear'),
+      emptyClearButton: document.getElementById('empty-search-clear'),
+      onQueryChange: query => {
+        if (!query.trim()) setActiveDomain('All Domains');
+        else applyFilters();
+      },
+      onSubmit: () => {
+        applyFilters();
+        document.getElementById('catalog').scrollIntoView({
+          behavior: reducedMotion.matches ? 'auto' : 'smooth',
+          block: 'start'
+        });
+      }
+    });
     document.getElementById('show-more-projects').addEventListener('click', () => {
       showAllProjects = !showAllProjects;
       applyFilters();
