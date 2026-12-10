@@ -325,7 +325,7 @@
     </div>
   </div>
 
-  <div id="visitor-gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div id="visitor-gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-hidden="false">
     <div id="visitor-pass" class="gate-card">
       <div class="pass-glare" aria-hidden="true"></div>
       <div class="pass-grid" aria-hidden="true"></div>
@@ -1108,12 +1108,52 @@
     }
     setupPassTilt();
 
-    ['visitor-name', 'visitor-contact', 'visitor-organization'].forEach(id =>
-      document.getElementById(id).addEventListener('input', updatePassPreview)
-    );
+    ['visitor-name', 'visitor-contact', 'visitor-organization'].forEach(id => {
+      const input = document.getElementById(id);
+      input.addEventListener('input', updatePassPreview);
+      input.addEventListener('change', updatePassPreview);
+      input.addEventListener('blur', updatePassPreview);
+    });
 
     function wait(milliseconds) {
       return new Promise(resolve => window.setTimeout(resolve, milliseconds));
+    }
+
+    async function loginWithRecovery(payload, status) {
+      let lastError;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 8000);
+        try {
+          const response = await apiFetch('/api/visitor/login', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            credentials: 'same-origin',
+            signal: controller.signal,
+            body: JSON.stringify(payload)
+          });
+          const data = await parseJsonResponse(
+            response,
+            'Visitor sign-in returned an invalid response.'
+          );
+          if (!response.ok) {
+            const error = new Error(data.detail || 'Visitor sign-in failed.');
+            error.recoverable = response.status >= 500;
+            throw error;
+          }
+          return { ...data.visitor, session_token: data.session_token };
+        } catch (error) {
+          lastError = error;
+          if (error.recoverable === false) throw error;
+          if (attempt === 0) {
+            status.textContent = 'Sign-in is slow — retrying…';
+            await wait(300);
+          }
+        } finally {
+          window.clearTimeout(timeout);
+        }
+      }
+      throw lastError || new Error('Visitor sign-in failed.');
     }
 
     function savePass(pass) {
@@ -1122,7 +1162,10 @@
         `${pass.name} · ${pass.organization}`;
       document.getElementById('visitor-open').title = 'Switch Visitor';
       gate.hidden = true;
+      gate.setAttribute('aria-hidden', 'true');
       gate.classList.remove('is-open', 'is-dissolving');
+      gate.classList.add('is-unlocked');
+      gate.style.pointerEvents = 'none';
       document.body.classList.remove('no-scroll');
     }
     function selectVisitorRole(role) {
@@ -1136,7 +1179,10 @@
     }
     function openGate() {
       gate.hidden = false;
+      gate.setAttribute('aria-hidden', 'false');
+      gate.style.pointerEvents = 'auto';
       gate.classList.remove('is-dissolving');
+      gate.classList.remove('is-unlocked');
       gateCard.classList.remove('is-verifying');
       document.body.classList.add('no-scroll');
       const pass = readStorage('mainak-visitor-pass', {});
@@ -1162,23 +1208,12 @@
       submit.disabled = true;
       submit.textContent = 'Opening storefront…';
       try {
-        const response = await apiFetch('/api/visitor/login', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          credentials: 'same-origin',
-          body: JSON.stringify({
-            name: document.getElementById('visitor-name').value,
-            contact: document.getElementById('visitor-contact').value,
-            organization: document.getElementById('visitor-organization').value,
-            visitor_role: document.getElementById('visitor-role').value
-          })
-        });
-        const data = await parseJsonResponse(
-          response,
-          'Visitor sign-in returned an invalid response.'
-        );
-        if (!response.ok) throw new Error(data.detail || 'Visitor sign-in failed.');
-        const pass = { ...data.visitor, session_token: data.session_token };
+        const pass = await loginWithRecovery({
+          name: document.getElementById('visitor-name').value,
+          contact: document.getElementById('visitor-contact').value,
+          organization: document.getElementById('visitor-organization').value,
+          visitor_role: document.getElementById('visitor-role').value
+        }, status);
         gateCard.classList.add('is-verifying');
         status.textContent = 'PASS VERIFIED';
         await wait(reducedMotion.matches ? 80 : 680);
