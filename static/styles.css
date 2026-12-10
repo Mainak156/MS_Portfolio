@@ -33,7 +33,7 @@ body {
     radial-gradient(circle at 12% 32%, rgba(245, 158, 11, .055), transparent 28rem),
     var(--obsidian);
   color: var(--muted);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -576,6 +576,7 @@ button {
 
 .metrics strong {
   color: var(--white);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: clamp(1.55rem, 3vw, 2.15rem);
   letter-spacing: -.04em;
 }
@@ -829,6 +830,7 @@ button {
   border-radius: 5px;
   background: #0F172A;
   color: #A8B8CA;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: .56rem;
   line-height: 1;
 }
@@ -1107,13 +1109,15 @@ footer a {
 .drawer-header h2 {
   margin: .45rem 0 .25rem;
   color: var(--white);
+  font-family: "Space Grotesk", ui-sans-serif, sans-serif;
   font-size: 1.25rem;
 }
 
 .drawer-header p {
   margin: 0;
   color: var(--dim);
-  font-size: .64rem;
+  font-size: .72rem;
+  line-height: 1.55;
 }
 
 .drawer-header > button,
@@ -1178,12 +1182,55 @@ footer a {
 }
 
 .assistant-message p,
-.user-message p {
+.user-message p,
+.message-body {
   margin: 0;
   color: var(--muted);
-  font-size: .72rem;
-  line-height: 1.65;
-  white-space: pre-wrap;
+  font-size: .96rem;
+  line-height: 1.68;
+}
+
+.message-body p {
+  margin: 0 0 .75rem;
+}
+
+.message-body p:last-child {
+  margin-bottom: 0;
+}
+
+.message-body ul,
+.message-body ol {
+  margin: .35rem 0 .75rem;
+  padding-left: 1.35rem;
+}
+
+.message-body li {
+  margin-bottom: .35rem;
+}
+
+.message-body code {
+  padding: .12rem .32rem;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  background: rgba(15, 23, 42, .92);
+  color: var(--cyan-soft);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: .82em;
+}
+
+.message-body.streaming::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: .2rem;
+  vertical-align: -.12em;
+  background: var(--cyan);
+  animation: typing-cursor .85s steps(1) infinite;
+}
+
+@keyframes typing-cursor {
+  50% { opacity: 0; }
 }
 
 .source-badges {
@@ -1198,6 +1245,7 @@ footer a {
   border: 1px solid rgba(56, 189, 248, .19);
   border-radius: 99px;
   color: var(--cyan-soft);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: .53rem;
 }
 
@@ -1267,7 +1315,7 @@ footer a {
 .bag-empty {
   display: grid;
   place-items: center;
-  padding: 3.5rem 1.5rem;
+  padding: 2.25rem 1.25rem;
   border: 1px dashed var(--border-light);
   border-radius: 12px;
   text-align: center;
@@ -1281,15 +1329,54 @@ footer a {
 .bag-empty strong {
   margin-top: .8rem;
   color: var(--white);
-  font-size: .85rem;
+  font-family: "Space Grotesk", ui-sans-serif, sans-serif;
+  font-size: 1rem;
 }
 
-.bag-empty p {
-  max-width: 260px;
+.bag-empty-intro {
+  max-width: 300px;
   margin: .45rem 0 0;
   color: var(--dim);
-  font-size: .64rem;
+  font-size: .72rem;
   line-height: 1.55;
+}
+
+.bag-guide {
+  width: 100%;
+  margin: 1.2rem 0;
+  padding-left: 1.35rem;
+  text-align: left;
+  color: var(--muted);
+  font-size: .72rem;
+  line-height: 1.55;
+}
+
+.bag-guide li {
+  margin-bottom: .55rem;
+  padding-left: .25rem;
+}
+
+.bag-empty-actions {
+  display: grid;
+  width: 100%;
+  gap: .55rem;
+}
+
+.bag-empty-actions button {
+  min-height: 42px;
+  padding: .65rem .85rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(19, 26, 38, .88);
+  color: var(--muted);
+  font-size: .68rem;
+  font-weight: 700;
+}
+
+.bag-empty-actions .bag-browse {
+  border-color: rgba(245, 158, 11, .42);
+  background: var(--gold);
+  color: var(--obsidian);
 }
 
 .bag-row {

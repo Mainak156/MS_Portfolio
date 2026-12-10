@@ -6,6 +6,9 @@
   <meta name="description" content="Mainak Sen's engineering life, presented as a curated AI and systems storefront.">
   <title>Mainak Sen — Log Into My Life</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0F17'/%3E%3Cpath d='M14 45V19h7l11 15 11-15h7v26h-8V31L32 44 22 31v14z' fill='%23F59E0B'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body class="no-scroll">
@@ -281,7 +284,7 @@
       <div>
         <span class="drawer-kicker"><i class="gold"></i> Shortlist Bag</span>
         <h2>Curate a tailored brief.</h2>
-        <p>Build a focused PDF for a role or company.</p>
+        <p>Recruiter Dossier Builder — Select specific projects or experience cards from the storefront, then export a custom role-targeted PDF brief.</p>
       </div>
       <button type="button" data-close-drawer aria-label="Close shortlist bag">×</button>
     </div>
@@ -352,6 +355,7 @@
       {% endfor %}
     ];
     const itemMap = Object.fromEntries(catalogItems.map(item => [item.id, item]));
+    const topFlagshipIds = catalogItems.slice(0, 3).map(item => item.id);
     const personaNames = {
       recruiter: 'Recruiter',
       engineering_manager: 'Engineering Manager',
@@ -445,7 +449,7 @@
     function setShortlistButtons() {
       document.querySelectorAll('[data-shortlist]').forEach(button => {
         const selected = shortlist.includes(button.dataset.shortlist);
-        button.textContent = selected ? 'In Bag ✓' : '+ Shortlist';
+        button.textContent = selected ? '✓ Shortlisted' : '+ Shortlist';
         button.classList.toggle('selected', selected);
       });
       document.getElementById('bag-count').textContent = shortlist.length;
@@ -471,8 +475,29 @@
       if (!shortlist.length) {
         const empty = document.createElement('div');
         empty.className = 'bag-empty';
-        empty.innerHTML = '<span>◫</span><strong>Your bag is ready.</strong><p>Add a flagship build or secondary credential to create a tailored brief.</p>';
+        empty.innerHTML = `
+          <span>◫</span>
+          <strong>Your shortlist is empty</strong>
+          <p class="bag-empty-intro">Build a role-targeted dossier in three quick steps.</p>
+          <ol class="bag-guide">
+            <li>Click <strong>+ Shortlist</strong> on any project or experience card.</li>
+            <li>Enter a target role or company below.</li>
+            <li>Export a tailored, evidence-backed PDF brief.</li>
+          </ol>
+          <div class="bag-empty-actions">
+            <button type="button" class="bag-browse">Browse Projects to Shortlist</button>
+            <button type="button" class="bag-quick-add">Quick-Add Top 3 Builds</button>
+          </div>`;
         container.appendChild(empty);
+        empty.querySelector('.bag-browse').addEventListener('click', () => {
+          closeDrawers();
+          document.getElementById('catalog').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        empty.querySelector('.bag-quick-add').addEventListener('click', () => {
+          shortlist = [...new Set([...shortlist, ...topFlagshipIds])];
+          writeStorage('mainak-shortlist', shortlist);
+          setShortlistButtons();
+        });
         return;
       }
       shortlist.forEach(id => {
@@ -584,7 +609,7 @@
       const link = document.getElementById('detail-link');
       link.hidden = !item.url;
       if (item.url) link.href = item.url;
-      document.getElementById('detail-shortlist').textContent = shortlist.includes(id) ? 'In Bag ✓' : '+ Shortlist';
+      document.getElementById('detail-shortlist').textContent = shortlist.includes(id) ? '✓ Shortlisted' : '+ Shortlist';
       detailModal.hidden = false;
       document.body.classList.add('no-scroll');
     }
@@ -606,7 +631,7 @@
     detailModal.addEventListener('click', event => { if (event.target === detailModal) closeDetail(); });
     document.getElementById('detail-shortlist').addEventListener('click', () => {
       toggleShortlist(detailItemId);
-      document.getElementById('detail-shortlist').textContent = shortlist.includes(detailItemId) ? 'In Bag ✓' : '+ Shortlist';
+      document.getElementById('detail-shortlist').textContent = shortlist.includes(detailItemId) ? '✓ Shortlisted' : '+ Shortlist';
     });
 
     const archiveTabs = document.querySelectorAll('.archive-tab');
@@ -636,12 +661,83 @@
       const label = document.createElement('span');
       label.className = 'message-label';
       label.textContent = role === 'user' ? 'YOU' : 'MAINAK AI';
-      const body = document.createElement('p');
-      body.textContent = text;
+      const body = document.createElement('div');
+      body.className = 'message-body';
+      if (role === 'user') body.textContent = text;
       message.append(label, body);
       chatMessages.appendChild(message);
       chatMessages.scrollTop = chatMessages.scrollHeight;
       return body;
+    }
+
+    function renderInlineMarkdown(container, markdown) {
+      const pattern = /(`[^`]+`|\*\*[^*]+\*\*)/g;
+      let cursor = 0;
+      let match;
+      while ((match = pattern.exec(markdown)) !== null) {
+        if (match.index > cursor) {
+          container.appendChild(document.createTextNode(markdown.slice(cursor, match.index)));
+        }
+        const token = match[0];
+        if (token.startsWith('`')) {
+          const code = document.createElement('code');
+          code.textContent = token.slice(1, -1);
+          container.appendChild(code);
+        } else {
+          const strong = document.createElement('strong');
+          strong.textContent = token.slice(2, -2);
+          container.appendChild(strong);
+        }
+        cursor = pattern.lastIndex;
+      }
+      if (cursor < markdown.length) {
+        container.appendChild(document.createTextNode(markdown.slice(cursor)));
+      }
+    }
+
+    function renderMarkdown(container, markdown) {
+      container.replaceChildren();
+      const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
+      let paragraph = [];
+      let list = null;
+
+      function flushParagraph() {
+        if (!paragraph.length) return;
+        const p = document.createElement('p');
+        renderInlineMarkdown(p, paragraph.join(' ').trim());
+        container.appendChild(p);
+        paragraph = [];
+      }
+
+      function flushList() {
+        if (!list) return;
+        container.appendChild(list.element);
+        list = null;
+      }
+
+      lines.forEach(line => {
+        const bullet = line.match(/^\s*[-*]\s+(.+)$/);
+        const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+        if (bullet || ordered) {
+          flushParagraph();
+          const type = bullet ? 'ul' : 'ol';
+          if (!list || list.type !== type) {
+            flushList();
+            list = { type, element: document.createElement(type) };
+          }
+          const item = document.createElement('li');
+          renderInlineMarkdown(item, (bullet || ordered)[1]);
+          list.element.appendChild(item);
+        } else if (!line.trim()) {
+          flushParagraph();
+          flushList();
+        } else {
+          flushList();
+          paragraph.push(line.trim());
+        }
+      });
+      flushParagraph();
+      flushList();
     }
 
     function appendSources(container, sources) {
@@ -697,7 +793,8 @@
       if (!cleanQuery) return;
       appendMessage('user', cleanQuery);
       const answerBody = appendMessage('assistant', 'Thinking…');
-      answerBody.textContent = '';
+      answerBody.classList.add('streaming');
+      let streamedText = '';
       try {
         const response = await apiFetch('/api/chat/stream', {
           method: 'POST',
@@ -729,7 +826,8 @@
             if (parsed.sources) appendSources(answerBody, parsed.sources);
             if (parsed.delta) {
               received = true;
-              answerBody.textContent += parsed.delta;
+              streamedText += parsed.delta;
+              renderMarkdown(answerBody, streamedText);
               chatMessages.scrollTop = chatMessages.scrollHeight;
             }
           }
@@ -739,14 +837,17 @@
       } catch (_) {
         try {
           const fallback = await fallbackChat(cleanQuery);
-          answerBody.textContent = fallback.text || 'No grounded answer was returned.';
+          streamedText = fallback.text || 'No grounded answer was returned.';
+          renderMarkdown(answerBody, streamedText);
           appendSources(answerBody, fallback.sources);
         } catch (error) {
-          answerBody.textContent = error.message || 'The concierge could not respond.';
+          streamedText = error.message || 'The concierge could not respond.';
+          renderMarkdown(answerBody, streamedText);
         }
       }
+      answerBody.classList.remove('streaming');
       chatHistory.push({ role: 'user', content: cleanQuery });
-      chatHistory.push({ role: 'assistant', content: answerBody.textContent });
+      chatHistory.push({ role: 'assistant', content: streamedText });
       chatHistory = chatHistory.slice(-10);
     }
 
