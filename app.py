@@ -1,41 +1,10 @@
 import os
-
-
-os.environ.setdefault(
-    "OPENAI_API_KEY",
-    os.getenv("NVIDIA_API_KEY") or "hf-space-placeholder-key",
-)
-
-
-try:
-    import spaces
-except ImportError:
-    class _SpacesFallback:
-        @staticmethod
-        def GPU(duration: int = 0):
-            def decorator(func):
-                func.__spaces_gpu_duration__ = duration
-                return func
-
-            return decorator
-
-        class _ZeroFallback:
-            @staticmethod
-            def startup() -> None:
-                return None
-
-        zero = _ZeroFallback()
-
-    spaces = _SpacesFallback()
-    spaces_available = False
-else:
-    spaces_available = True
-
+import socket
 
 import gradio as gr
-from gradio.routes import App as GradioApp
+import uvicorn
 
-from app.main import app as fastapi_app, attach_storefront_routes
+from app.main import app as fastapi_app
 
 
 with gr.Blocks(title="Mainak Sen — AI & Systems Storefront") as demo:
@@ -44,43 +13,37 @@ with gr.Blocks(title="Mainak Sen — AI & Systems Storefront") as demo:
         "**Storefront status:** Running\n\n"
         "[Open the storefront](/)"
     )
-    gpu_status = gr.Markdown("ZeroGPU status: idle")
-    gpu_check_button = gr.Button("Check ZeroGPU status")
-
-    @spaces.GPU(duration=15)
-    def run_gpu_status_check() -> str:
-        return "ZeroGPU status: ready"
-
-    gpu_check_button.click(
-        fn=run_gpu_status_check,
-        outputs=gpu_status,
-    )
 
 
 app = gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
-gradio_app = attach_storefront_routes(GradioApp.create_app(demo))
-demo.app = gradio_app
-
-_launch = demo.launch
 
 
-def launch_with_storefront(*args, **kwargs):
-    app_kwargs = dict(kwargs.get("app_kwargs") or {})
-    app_kwargs["lifespan"] = fastapi_app.router.lifespan_context
-    kwargs["_app"] = gradio_app
-    kwargs["app_kwargs"] = app_kwargs
-    return _launch(*args, **kwargs)
+def _port_is_available(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        try:
+            sock.bind(("0.0.0.0", port))
+        except OSError:
+            return False
+    return True
 
 
-demo.launch = launch_with_storefront
+def run() -> None:
+    port = int(os.getenv("PORT", "7860"))
+    if not _port_is_available(port):
+        print(
+            f"Skipping uvicorn bind: port {port} is already in use "
+            "by the managed Space runner."
+        )
+        return
+
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=port,
+        proxy_headers=True,
+        forwarded_allow_ips="*",
+    )
 
 
 if __name__ == "__main__":
-    if spaces_available:
-        spaces.zero.startup()
-
-    demo.launch(
-        server_name="0.0.0.0",
-        server_port=int(os.getenv("PORT", "7860")),
-        ssr_mode=False,
-    )
+    run()
