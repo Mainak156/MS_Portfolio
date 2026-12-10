@@ -527,6 +527,52 @@ button {
   letter-spacing: .16em;
 }
 
+.hero-profile-photo {
+  position: relative;
+  height: clamp(180px, 22vw, 250px);
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(circle at 50% 25%, rgba(56, 189, 248, .14), transparent 45%),
+    #0F172A;
+}
+
+.hero-profile-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, rgba(11, 15, 23, .88), transparent 48%),
+    linear-gradient(115deg, transparent 34%, rgba(125, 211, 252, .08), transparent 68%);
+}
+
+.hero-profile-photo img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 30%;
+  filter: saturate(.94) contrast(1.04);
+  transform: scale(1.035);
+  transition: transform .7s cubic-bezier(.22, 1, .36, 1);
+}
+
+.hero-console:hover .hero-profile-photo img {
+  transform: scale(1.075);
+}
+
+.hero-profile-photo span {
+  position: absolute;
+  right: 1.15rem;
+  bottom: .85rem;
+  z-index: 2;
+  color: var(--white);
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+
 .console-top .live {
   color: var(--success);
 }
@@ -2270,6 +2316,10 @@ footer a {
 
   .hero-console {
     margin-top: .5rem;
+  }
+
+  .hero-profile-photo {
+    height: clamp(210px, 62vw, 330px);
   }
 
   .metrics {
