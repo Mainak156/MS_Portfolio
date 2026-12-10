@@ -666,6 +666,28 @@ button {
   gap: 1.5rem;
 }
 
+.project-disclosure {
+  width: fit-content;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin: 1.25rem auto 0;
+  padding: 0 .95rem;
+  border: 1px solid rgba(56, 189, 248, .32);
+  border-radius: 999px;
+  background: rgba(56, 189, 248, .055);
+  color: var(--cyan-soft);
+  font-size: .68rem;
+  font-weight: 800;
+}
+
+.project-disclosure span:first-child {
+  color: var(--gold-soft);
+  font-size: 1rem;
+  line-height: 1;
+}
+
 .product-card {
   position: relative;
   min-width: 0;

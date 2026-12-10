@@ -79,25 +79,25 @@
           </div>
         </div>
         <div class="hero-console" aria-label="Engineering system status">
-          <div class="console-top"><span>ENGINEERING CONSOLE</span><span class="live"><i></i> LIVE</span></div>
+          <div class="console-top"><span>BUILDER PROFILE</span><span class="live"><i></i> OPEN</span></div>
           <div class="console-grid">
-            <div><span>01</span><strong>RAG Reliability</strong><small>Citation-first systems</small></div>
-            <div><span>02</span><strong>Agentic Guardrails</strong><small>Controlled decisions</small></div>
-            <div><span>03</span><strong>Applied ML</strong><small>Results worth checking</small></div>
-            <div><span>04</span><strong>Production Systems</strong><small>Full-stack delivery</small></div>
+            <div><span>01</span><strong>Building</strong><small>LLMs, RAG &amp; multi-agent systems</small></div>
+            <div><span>02</span><strong>Collaborating</strong><small>Applied ML / GenAI projects</small></div>
+            <div><span>03</span><strong>Learning</strong><small>B.Tech CSE (AI &amp; ML)</small></div>
+            <div><span>04</span><strong>Based in</strong><small>Chennai, India</small></div>
           </div>
           <div class="console-footer">
-            <span>STATE</span><strong>CHECKED / TESTED / GROUNDED</strong>
+            <span>STATUS</span><strong>OPEN TO COLLABORATION</strong>
           </div>
         </div>
       </div>
     </section>
 
     <section class="metrics section-shell" aria-label="Store metrics">
-      <article><strong>6</strong><span>Flagship Domain<br>Builds</span></article>
-      <article><strong>500+</strong><span>Agent Runs<br>Benchmarked</span></article>
-      <article><strong>1,200+</strong><span>Legal PDFs Classified<br><em>~92% Acc</em></span></article>
-      <article><strong>9.42/10</strong><span>Academic<br>CGPA</span></article>
+      <article><strong>Open to</strong><span>Collaborate<br><em>Applied ML / GenAI</em></span></article>
+      <article><strong>LLMs</strong><span>RAG &amp;<br>Multi-agent systems</span></article>
+      <article><strong>SRM IST</strong><span>B.Tech CSE (AI &amp; ML)<br><em>2027 · CGPA 9.42</em></span></article>
+      <article><strong>Chennai</strong><span>India<br><em>Building &amp; learning</em></span></article>
     </section>
 
     <section id="catalog" class="catalog section-shell">
@@ -118,7 +118,7 @@
 
       <div id="catalog-grid" class="catalog-grid">
         {% for item in featured_items %}
-        <article class="product-card" data-item-id="{{ item.id }}" data-domain="{{ item.domain_tags|join(',') }}" data-search="{{ (item.title ~ ' ' ~ item.subtitle ~ ' ' ~ item.summary ~ ' ' ~ item.tech_stack|join(' ') ~ ' ' ~ item.highlights|join(' ') ~ ' ' ~ item.primary_language ~ ' ' ~ item.topics|join(' '))|lower }}">
+        <article class="product-card" data-item-id="{{ item.id }}" data-domain="{{ item.domain_tags|join(',') }}" data-showcase="{{ 'true' if item.priority_rank <= 5 else 'false' }}" data-search="{{ (item.title ~ ' ' ~ item.subtitle ~ ' ' ~ item.summary ~ ' ' ~ item.tech_stack|join(' ') ~ ' ' ~ item.highlights|join(' ') ~ ' ' ~ item.primary_language ~ ' ' ~ item.topics|join(' '))|lower }}" {% if item.priority_rank > 5 %}hidden{% endif %}>
           <div class="card-top">
             <div>
               <span class="category-pill">{{ item.category }}</span>
@@ -148,6 +148,10 @@
         </article>
         {% endfor %}
       </div>
+      <button id="show-more-projects" class="project-disclosure" type="button" aria-expanded="false">
+        <span aria-hidden="true">＋</span>
+        <span id="show-more-label">Show more projects</span>
+      </button>
       <div id="empty-catalog" class="empty-state" hidden>No catalog item matches your search or domain filter.</div>
     </section>
 
@@ -356,6 +360,7 @@
     ];
     const itemMap = Object.fromEntries(catalogItems.map(item => [item.id, item]));
     const topFlagshipIds = catalogItems.slice(0, 3).map(item => item.id);
+    let showAllProjects = false;
     const personaNames = {
       recruiter: 'Recruiter',
       engineering_manager: 'Engineering Manager',
@@ -530,11 +535,14 @@
     function applyFilters() {
       const query = document.getElementById('store-search').value.trim().toLowerCase();
       const activeDomain = document.querySelector('.domain-pill.active')?.dataset.domain || 'All Domains';
+      const disclosure = document.getElementById('show-more-projects');
+      const revealAll = showAllProjects || Boolean(query);
       let visible = 0;
       document.querySelectorAll('.product-card').forEach(card => {
         const domainMatch = activeDomain === 'All Domains' || card.dataset.domain.split(',').includes(activeDomain);
         const searchMatch = !query || card.dataset.search.includes(query);
-        const show = domainMatch && searchMatch;
+        const showcaseMatch = revealAll || card.dataset.showcase === 'true';
+        const show = domainMatch && searchMatch && showcaseMatch;
         card.hidden = !show;
         if (show) visible++;
       });
@@ -545,12 +553,22 @@
       document.getElementById('search-result').textContent = query
         ? `${visible} catalog match${visible === 1 ? '' : 'es'}`
         : '';
+      disclosure.hidden = Boolean(query);
+      disclosure.setAttribute('aria-expanded', String(showAllProjects));
+      document.getElementById('show-more-label').textContent = showAllProjects
+        ? 'Hide additional projects'
+        : 'Show more projects';
+      disclosure.querySelector('[aria-hidden]').textContent = showAllProjects ? '−' : '＋';
     }
 
     document.querySelectorAll('.domain-pill').forEach(pill =>
       pill.addEventListener('click', () => setActiveDomain(pill.dataset.domain))
     );
     document.getElementById('store-search').addEventListener('input', applyFilters);
+    document.getElementById('show-more-projects').addEventListener('click', () => {
+      showAllProjects = !showAllProjects;
+      applyFilters();
+    });
     document.addEventListener('keydown', event => {
       if (event.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
         event.preventDefault();
