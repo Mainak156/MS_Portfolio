@@ -1200,12 +1200,23 @@ footer a {
 
 .message-body ul,
 .message-body ol {
-  margin: .35rem 0 .75rem;
-  padding-left: 1.35rem;
+  margin: .45rem 0 .85rem;
+  padding-left: 1.45rem;
 }
 
 .message-body li {
-  margin-bottom: .35rem;
+  margin-bottom: .42rem;
+  padding-left: .12rem;
+  line-height: 1.58;
+}
+
+.message-body li:last-child {
+  margin-bottom: 0;
+}
+
+.message-body strong {
+  color: var(--white);
+  font-weight: 750;
 }
 
 .message-body code {

@@ -36,8 +36,11 @@ PROFILE_DATA = ProfileData(
             "Groq API",
         ],
         "AI / Agentic Tooling": [
-            "MCP (Model Context Protocol)",
+            "MCP",
             "Claude Code",
+            "Codex",
+            "Prompt Engineering",
+            "Tool Calling",
         ],
         "Machine Learning & Data": [
             "Python",
