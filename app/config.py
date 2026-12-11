@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     chroma_persist_dir: str = "data/chroma_db"
     exports_dir: str = "exports"
     visitor_db_path: str = "data/visitors.db"
+    supabase_url: str = ""
+    supabase_service_role_key: str = ""
+    resend_api_key: str = ""
+    mail_from: str = "Mainak Sen <onboarding@resend.dev>"
+    linkedin_url: str = "https://www.linkedin.com/in/techmainak001/"
+    portfolio_url: str = "https://ms-portfolio-ht7p.onrender.com/"
     admin_key: str = ""
     app_title: str = "Mainak Sen — AI & Systems Storefront"
 

@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -21,6 +21,7 @@ from starlette.concurrency import iterate_in_threadpool
 from app.config import settings
 from app.catalog_search import filter_catalog
 from app.data_loader import get_profile_data
+from app.email_service import send_welcome_email
 from app.models import ArchiveEntry, CatalogItem, ProfileData
 from app.pdf_export import generate_tailored_pdf
 from app.rag_engine import PortfolioRAGEngine
@@ -28,6 +29,7 @@ from app.visitor_store import (
     init_visitor_db,
     list_visitors,
     log_visitor_event,
+    log_visitor_events,
     register_or_update_visitor,
     verify_session,
 )
@@ -60,6 +62,7 @@ class VisitorLoginRequest(BaseModel):
     contact: str
     organization: str
     visitor_role: str
+    session_token: str = ""
 
     @field_validator("name", "contact", "organization", "visitor_role")
     @classmethod
@@ -73,6 +76,15 @@ class VisitorLoginRequest(BaseModel):
 class VisitorEventRequest(BaseModel):
     event_type: Literal["inspect_item", "ask_ai", "pdf_checkout"]
     detail: str = ""
+
+
+class TelemetryEventRequest(BaseModel):
+    event_type: str = Field(min_length=1)
+    event_detail: Any = Field(default_factory=dict)
+
+
+class TelemetryBatchRequest(BaseModel):
+    events: list[TelemetryEventRequest] = Field(min_length=1, max_length=100)
 
 
 def _catalog_groups(
@@ -172,13 +184,18 @@ def _request_is_https(request: Request) -> bool:
 async def visitor_login(
     request: Request,
     payload: VisitorLoginRequest,
+    background_tasks: BackgroundTasks,
 ) -> JSONResponse:
     visitor = register_or_update_visitor(
         name=payload.name,
         contact=payload.contact,
         organization=payload.organization,
         visitor_role=payload.visitor_role,
+        session_token=payload.session_token,
     )
+    send_welcome = visitor.pop("_welcome_email_needed", False)
+    if send_welcome:
+        background_tasks.add_task(send_welcome_email, visitor)
     response = JSONResponse(
         {
             "visitor": {
@@ -221,10 +238,30 @@ async def visitor_event(
     return {"recorded": True}
 
 
+@app.post("/api/events")
+async def telemetry_events(
+    request: Request,
+    payload: TelemetryBatchRequest,
+) -> dict[str, Any]:
+    visitor = _require_visitor(request)
+    log_visitor_events(
+        visitor["session_token"],
+        [
+            {
+                "event_type": event.event_type,
+                "event_detail": event.event_detail,
+            }
+            for event in payload.events
+        ],
+    )
+    return {"recorded": len(payload.events)}
+
+
 @app.get("/api/admin/visitors")
 async def admin_visitors(
     request: Request,
     key: str | None = Query(default=None),
+    event_type: str | None = Query(default=None),
 ) -> dict[str, Any]:
     admin_key = settings.admin_key.strip()
     if admin_key:
@@ -235,7 +272,7 @@ async def admin_visitors(
             status_code=403,
             detail="Admin access is limited to localhost.",
         )
-    return {"visitors": list_visitors()}
+    return {"visitors": list_visitors(event_type)}
 
 
 @app.get("/")
@@ -497,7 +534,13 @@ async def checkout_pdf(
     log_visitor_event(
         visitor["session_token"],
         "pdf_checkout",
-        ", ".join(payload.item_ids),
+        json.dumps(
+            {
+                "item_ids": payload.item_ids,
+                "role_title": payload.role_title,
+                "company_name": payload.company_name,
+            }
+        ),
     )
     profile: ProfileData = request.app.state.profile
     selected = _selected_catalog_items(profile, payload.item_ids)

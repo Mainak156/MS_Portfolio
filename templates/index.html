@@ -54,7 +54,7 @@
   </header>
 
   <main id="top">
-    <section class="hero section-shell">
+    <section id="hero" class="hero section-shell">
       <div class="hero-grid">
         <div class="hero-copy">
           <div class="eyebrow">SRMIST '27 <span>•</span> B.TECH CSE (AI &amp; ML) <span>•</span> CGPA 9.42/10</div>
@@ -393,6 +393,7 @@
   </div>
 
   <script src="/static/search.js"></script>
+  <script src="/static/telemetry.js"></script>
   <script>
     const catalogItems = [
       {% for item in featured_items + secondary_items + education_items %}
@@ -407,6 +408,23 @@
       engineering_manager: 'Engineering Manager',
       quick_overview: 'Quick Overview'
     };
+    const trackEvent = window.PortfolioTelemetry.trackEvent;
+    document.addEventListener('click', event => {
+      const control = event.target.closest('a,button');
+      if (!control) return;
+      trackEvent('click', {
+        element_label:
+          control.getAttribute('aria-label') ||
+          control.textContent.trim().replace(/\s+/g, ' ').slice(0, 80),
+        target:
+          control.href ||
+          control.dataset.target ||
+          control.dataset.inspect ||
+          control.dataset.shortlist ||
+          control.id ||
+          control.type
+      });
+    });
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const finePointer = window.matchMedia('(pointer: fine)');
@@ -565,6 +583,29 @@
     }
     setupScrollReveal();
 
+    function setupTelemetrySections() {
+      if (!('IntersectionObserver' in window)) return;
+      const sectionMap = [
+        ['hero', 'hero'],
+        ['catalog', 'catalog'],
+        ['stack', 'architecture']
+      ];
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          trackEvent('page_view', { section: entry.target.dataset.telemetrySection });
+          observer.unobserve(entry.target);
+        });
+      }, { threshold: .35 });
+      sectionMap.forEach(([id, section]) => {
+        const element = document.getElementById(id);
+        if (!element) return;
+        element.dataset.telemetrySection = section;
+        observer.observe(element);
+      });
+    }
+    setupTelemetrySections();
+
     const readStorage = (key, fallback) => {
       try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
       catch (_) { return fallback; }
@@ -632,6 +673,9 @@
       });
       overlay.hidden = false;
       document.body.classList.add('no-scroll');
+      if (drawer === aiDrawer) {
+        trackEvent('page_view', { section: 'concierge' });
+      }
     }
 
     function closeDrawers() {
@@ -661,11 +705,16 @@
     }
 
     function toggleShortlist(id) {
-      shortlist = shortlist.includes(id)
+      const wasSelected = shortlist.includes(id);
+      shortlist = wasSelected
         ? shortlist.filter(value => value !== id)
         : [...shortlist, id];
       writeStorage('mainak-shortlist', shortlist);
       setShortlistButtons();
+      trackEvent(wasSelected ? 'shortlist_remove' : 'shortlist_add', {
+        selected_projects: [id],
+        target_role: document.getElementById('role-title').value
+      });
     }
 
     document.querySelectorAll('[data-shortlist]').forEach(button =>
@@ -761,6 +810,7 @@
         ? 'Hide additional projects'
         : 'Show more projects';
       disclosure.querySelector('[aria-hidden]').textContent = showAllProjects ? '−' : '＋';
+      return visible;
     }
 
     document.querySelectorAll('.domain-pill').forEach(pill =>
@@ -775,7 +825,11 @@
         else applyFilters();
       },
       onSubmit: () => {
-        applyFilters();
+        const resultCount = applyFilters();
+        trackEvent('search', {
+          query: document.getElementById('store-search').value.trim(),
+          result_count: resultCount
+        });
         document.getElementById('catalog').scrollIntoView({
           behavior: reducedMotion.matches ? 'auto' : 'smooth',
           block: 'start'
@@ -847,6 +901,12 @@
       document.getElementById('detail-shortlist').textContent = shortlist.includes(id) ? '✓ Shortlisted' : '+ Shortlist';
       detailModal.hidden = false;
       document.body.classList.add('no-scroll');
+      trackEvent('project_open', {
+        project_slug: id,
+        project_title: item.title,
+        domain_filter_active:
+          document.querySelector('.domain-pill.active')?.dataset.domain || 'All Domains'
+      });
     }
 
     function closeDetail() {
@@ -1030,6 +1090,9 @@
       const answerBody = appendMessage('assistant', 'Thinking…');
       answerBody.classList.add('streaming');
       let streamedText = '';
+      let citedSources = [];
+      let retrievalLatencyMs = null;
+      const startedAt = performance.now();
       try {
         const response = await apiFetch('/api/chat/stream', {
           method: 'POST',
@@ -1058,7 +1121,11 @@
             if (payload === '[DONE]') break;
             const parsed = JSON.parse(payload);
             if (parsed.error) throw new Error(parsed.error);
-            if (parsed.sources) appendSources(answerBody, parsed.sources);
+            if (parsed.sources) {
+              citedSources = parsed.sources.map(source => source.title);
+              retrievalLatencyMs = Math.round(performance.now() - startedAt);
+              appendSources(answerBody, parsed.sources);
+            }
             if (parsed.delta) {
               received = true;
               streamedText += parsed.delta;
@@ -1073,6 +1140,7 @@
         try {
           const fallback = await fallbackChat(cleanQuery);
           streamedText = fallback.text || 'No grounded answer was returned.';
+          citedSources = fallback.sources.map(source => source.title);
           renderMarkdown(answerBody, streamedText);
           appendSources(answerBody, fallback.sources);
         } catch (error) {
@@ -1084,6 +1152,14 @@
       chatHistory.push({ role: 'user', content: cleanQuery });
       chatHistory.push({ role: 'assistant', content: streamedText });
       chatHistory = chatHistory.slice(-10);
+      trackEvent('ask_ai', {
+        prompt: cleanQuery,
+        model: 'nvidia',
+        latency_ms: Math.round(performance.now() - startedAt),
+        retrieval_latency_ms: retrievalLatencyMs,
+        cited_project_sources: citedSources,
+        response_snippet: streamedText.slice(0, 240)
+      });
     }
 
     document.getElementById('chat-form').addEventListener('submit', event => {
@@ -1118,6 +1194,10 @@
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const fallbackWindow = isIOS ? window.open('', '_blank') : null;
+      trackEvent('pdf_checkout', {
+        selected_projects: shortlist,
+        target_role: document.getElementById('role-title').value
+      });
       button.disabled = true;
       button.textContent = 'Generating Tailored Brief…';
       status.textContent = '';

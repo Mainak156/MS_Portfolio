@@ -1,99 +1,360 @@
-"""Local SQLite storage for storefront visitors."""
+"""Supabase-backed visitor and event persistence."""
 
 from __future__ import annotations
 
-import json
-import sqlite3
+import logging
 import uuid
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 from app.config import settings
 
-
-def _db_path() -> Path:
-    return Path(settings.visitor_db_path)
-
-
-def _connect() -> sqlite3.Connection:
-    db_path = _db_path()
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(db_path, timeout=10)
-    connection.row_factory = sqlite3.Row
-    return connection
+try:
+    from supabase import Client, create_client
+except ImportError:
+    Client = Any
+    create_client = None
 
 
-@contextmanager
-def _database() -> Iterator[sqlite3.Connection]:
-    connection = _connect()
-    try:
-        with connection:
-            yield connection
-    finally:
-        connection.close()
+logger = logging.getLogger(__name__)
 
 
 def _iso_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _normalize_name(name: str) -> str:
-    return " ".join(name.split())
+def _normalize_text(value: str) -> str:
+    return " ".join(value.split())
 
 
 def _normalize_contact(contact: str) -> str:
     return contact.strip().casefold()
 
 
-def _normalize_organization(organization: str) -> str:
-    return " ".join(organization.split())
+def _is_valid_email(contact: str) -> bool:
+    return "@" in contact
 
 
-def _normalize_role(visitor_role: str) -> str:
-    return " ".join(visitor_role.split())
+class _MemoryVisitorStore:
+    def __init__(self) -> None:
+        self.visitors: dict[str, dict[str, Any]] = {}
+        self.events: list[dict[str, Any]] = []
+
+    def register(
+        self,
+        name: str,
+        contact: str,
+        organization: str,
+        visitor_role: str,
+        session_token: str = "",
+    ) -> dict[str, Any]:
+        now = _iso_now()
+        existing = next(
+            (
+                visitor
+                for visitor in self.visitors.values()
+                if visitor["contact"] == contact
+                or (
+                    session_token
+                    and visitor["session_token"] == session_token
+                )
+            ),
+            None,
+        )
+        if existing is None:
+            session_token = str(uuid.uuid4())
+            visitor = {
+                "id": str(uuid.uuid4()),
+                "session_token": session_token,
+                "name": name,
+                "contact": contact,
+                "organization": organization,
+                "visitor_role": visitor_role,
+                "visit_count": 1,
+                "welcome_email_sent": False,
+                "first_seen_at": now,
+                "last_seen_at": now,
+            }
+            self.visitors[session_token] = visitor
+        else:
+            visitor = existing
+            visitor.update(
+                {
+                    "name": name,
+                    "contact": contact,
+                    "organization": organization,
+                    "visitor_role": visitor_role,
+                    "visit_count": visitor["visit_count"] + 1,
+                    "last_seen_at": now,
+                }
+            )
+
+        should_send_welcome = (
+            _is_valid_email(contact) and not visitor["welcome_email_sent"]
+        )
+        if should_send_welcome:
+            visitor["welcome_email_sent"] = True
+        return {
+            **visitor,
+            "_welcome_email_needed": should_send_welcome,
+        }
+
+    def verify(self, session_token: str) -> dict[str, Any] | None:
+        visitor = self.visitors.get(session_token.strip())
+        return dict(visitor) if visitor else None
+
+    def log_events(
+        self,
+        session_token: str,
+        events: list[dict[str, Any]],
+    ) -> None:
+        visitor = self.visitors.get(session_token.strip())
+        if visitor is None:
+            return
+        for event in events:
+            self.events.append(
+                {
+                    "id": str(uuid.uuid4()),
+                    "visitor_id": visitor["id"],
+                    "session_token": session_token.strip(),
+                    "event_type": event["event_type"].strip(),
+                    "event_detail": event["event_detail"],
+                    "created_at": _iso_now(),
+                }
+            )
+
+    def list_visitors(
+        self,
+        event_type: str | None = None,
+    ) -> list[dict[str, Any]]:
+        visitors = sorted(
+            self.visitors.values(),
+            key=lambda visitor: visitor["last_seen_at"],
+            reverse=True,
+        )
+        result = []
+        for visitor in visitors:
+            events = [
+                event
+                for event in self.events
+                if event["visitor_id"] == visitor["id"]
+                and (
+                    event_type is None
+                    or event["event_type"] == event_type
+                )
+            ]
+            events.sort(key=lambda event: event["created_at"], reverse=True)
+            event_counts: dict[str, int] = {}
+            for event in events:
+                event_counts[event["event_type"]] = (
+                    event_counts.get(event["event_type"], 0) + 1
+                )
+            result.append(
+                {
+                    **visitor,
+                    "event_count": len(events),
+                    "event_counts": event_counts,
+                    "events": events[:10],
+                    "recent_events": events[:10],
+                }
+            )
+        return result
 
 
-def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
-    visitor = dict(row)
-    try:
-        events = json.loads(visitor.get("events_json") or "[]")
-    except json.JSONDecodeError:
-        events = []
-    visitor["events"] = events if isinstance(events, list) else []
-    visitor.pop("events_json", None)
-    return visitor
+class _SupabaseVisitorStore:
+    def __init__(self, client: Client) -> None:
+        self.client = client
+
+    def _visitor_query(self):
+        return self.client.table("visitors")
+
+    def register(
+        self,
+        name: str,
+        contact: str,
+        organization: str,
+        visitor_role: str,
+        session_token: str = "",
+    ) -> dict[str, Any]:
+        now = _iso_now()
+        response = (
+            self._visitor_query()
+            .select("*")
+            .eq("contact", contact)
+            .limit(1)
+            .execute()
+        )
+        existing = (response.data or [None])[0]
+        if existing is None and session_token:
+            response = (
+                self._visitor_query()
+                .select("*")
+                .eq("session_token", session_token)
+                .limit(1)
+                .execute()
+            )
+            existing = (response.data or [None])[0]
+        if existing is not None:
+            visit_count = int(existing.get("visit_count", 1)) + 1
+            update = {
+                "name": name,
+                "contact": contact,
+                "organization": organization,
+                "visitor_role": visitor_role,
+                "visit_count": visit_count,
+                "last_seen_at": now,
+            }
+            response = (
+                self._visitor_query()
+                .update(update)
+                .eq("id", existing["id"])
+                .execute()
+            )
+            visitor = (response.data or [existing])[0]
+            visitor.update(update)
+        else:
+            visitor = {
+                "session_token": str(uuid.uuid4()),
+                "name": name,
+                "contact": contact,
+                "organization": organization,
+                "visitor_role": visitor_role,
+                "visit_count": 1,
+                "welcome_email_sent": False,
+                "first_seen_at": now,
+                "last_seen_at": now,
+            }
+            response = self._visitor_query().insert(visitor).execute()
+            visitor = (response.data or [visitor])[0]
+
+        should_send_welcome = (
+            _is_valid_email(contact)
+            and not bool(visitor.get("welcome_email_sent", False))
+        )
+        if should_send_welcome:
+            response = (
+                self._visitor_query()
+                .update({"welcome_email_sent": True})
+                .eq("id", visitor["id"])
+                .execute()
+            )
+            visitor["welcome_email_sent"] = True
+            if response.data:
+                visitor.update(response.data[0])
+
+        return {
+            **visitor,
+            "_welcome_email_needed": should_send_welcome,
+        }
+
+    def verify(self, session_token: str) -> dict[str, Any] | None:
+        if not session_token.strip():
+            return None
+        response = (
+            self._visitor_query()
+            .select("*")
+            .eq("session_token", session_token.strip())
+            .limit(1)
+            .execute()
+        )
+        return (response.data or [None])[0]
+
+    def log_events(
+        self,
+        session_token: str,
+        events: list[dict[str, Any]],
+    ) -> None:
+        visitor = self.verify(session_token)
+        if visitor is None or not events:
+            return
+        rows = [
+            {
+                "visitor_id": visitor["id"],
+                "session_token": session_token.strip(),
+                "event_type": event["event_type"].strip(),
+                "event_detail": event["event_detail"],
+            }
+            for event in events
+        ]
+        self.client.table("visitor_events").insert(rows).execute()
+
+    def list_visitors(
+        self,
+        event_type: str | None = None,
+    ) -> list[dict[str, Any]]:
+        response = (
+            self._visitor_query()
+            .select("*")
+            .order("last_seen_at", desc=True)
+            .execute()
+        )
+        visitors = response.data or []
+        if not visitors:
+            return []
+
+        query = (
+            self.client.table("visitor_events")
+            .select("visitor_id,event_type,event_detail,created_at")
+            .in_("visitor_id", [visitor["id"] for visitor in visitors])
+        )
+        if event_type:
+            query = query.eq("event_type", event_type)
+        event_response = query.order("created_at", desc=True).limit(1000).execute()
+        events = event_response.data or []
+
+        events_by_visitor: dict[str, list[dict[str, Any]]] = {}
+        event_counts_by_visitor: dict[str, dict[str, int]] = {}
+        for event in events:
+            visitor_id = event["visitor_id"]
+            events_by_visitor.setdefault(visitor_id, []).append(event)
+            counts = event_counts_by_visitor.setdefault(visitor_id, {})
+            counts[event["event_type"]] = counts.get(event["event_type"], 0) + 1
+
+        result = []
+        for visitor in visitors:
+            visitor_events = events_by_visitor.get(visitor["id"], [])
+            result.append(
+                {
+                    **visitor,
+                    "event_count": sum(
+                        event_counts_by_visitor.get(visitor["id"], {}).values()
+                    ),
+                    "event_counts": event_counts_by_visitor.get(visitor["id"], {}),
+                    "events": visitor_events[:10],
+                    "recent_events": visitor_events[:10],
+                }
+            )
+        return result
+
+
+_store: _MemoryVisitorStore | _SupabaseVisitorStore | None = None
 
 
 def init_visitor_db() -> None:
-    """Create the visitor table and its indexes when the app starts."""
-    with _database() as connection:
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS visitors (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                session_token TEXT NOT NULL UNIQUE,
-                name TEXT NOT NULL,
-                contact TEXT NOT NULL,
-                organization TEXT NOT NULL,
-                visitor_role TEXT NOT NULL,
-                visit_count INTEGER NOT NULL DEFAULT 1,
-                first_seen_at TEXT NOT NULL,
-                last_seen_at TEXT NOT NULL,
-                events_json TEXT NOT NULL DEFAULT '[]'
-            )
-            """
+    """Initialize Supabase or an in-memory local development fallback."""
+    global _store
+    if _store is not None:
+        return
+    url = settings.supabase_url.strip()
+    key = settings.supabase_service_role_key.strip()
+    if not url or not key:
+        logger.warning(
+            "Supabase is not configured; using process-local visitor storage."
         )
-        connection.execute(
-            "CREATE UNIQUE INDEX IF NOT EXISTS visitors_session_token "
-            "ON visitors(session_token)"
+        _store = _MemoryVisitorStore()
+        return
+    if create_client is None:
+        raise RuntimeError(
+            "The supabase package is required when Supabase is configured."
         )
-        connection.execute(
-            "CREATE INDEX IF NOT EXISTS visitors_contact "
-            "ON visitors(contact)"
-        )
+    _store = _SupabaseVisitorStore(create_client(url, key))
+
+
+def _require_store() -> _MemoryVisitorStore | _SupabaseVisitorStore:
+    if _store is None:
+        init_visitor_db()
+    assert _store is not None
+    return _store
 
 
 def register_or_update_visitor(
@@ -101,81 +362,22 @@ def register_or_update_visitor(
     contact: str,
     organization: str,
     visitor_role: str,
+    session_token: str = "",
 ) -> dict[str, Any]:
-    """Register a visitor or update the existing record for their contact."""
-    normalized_name = _normalize_name(name)
-    normalized_contact = _normalize_contact(contact)
-    normalized_org = _normalize_organization(organization)
-    normalized_role = _normalize_role(visitor_role)
-    now = _iso_now()
-
-    with _database() as connection:
-        connection.execute("BEGIN IMMEDIATE")
-        row = connection.execute(
-            "SELECT * FROM visitors WHERE contact = ? ORDER BY id LIMIT 1",
-            (normalized_contact,),
-        ).fetchone()
-
-        if row is None:
-            session_token = str(uuid.uuid4())
-            connection.execute(
-                """
-                INSERT INTO visitors (
-                    session_token, name, contact, organization, visitor_role,
-                    visit_count, first_seen_at, last_seen_at, events_json
-                ) VALUES (?, ?, ?, ?, ?, 1, ?, ?, '[]')
-                """,
-                (
-                    session_token,
-                    normalized_name,
-                    normalized_contact,
-                    normalized_org,
-                    normalized_role,
-                    now,
-                    now,
-                ),
-            )
-        else:
-            session_token = str(row["session_token"])
-            connection.execute(
-                """
-                UPDATE visitors
-                SET name = ?, organization = ?, visitor_role = ?,
-                    visit_count = visit_count + 1, last_seen_at = ?
-                WHERE id = ?
-                """,
-                (
-                    normalized_name,
-                    normalized_org,
-                    normalized_role,
-                    now,
-                    row["id"],
-                ),
-            )
-
-    visitor = verify_session(session_token)
-    if visitor is None:
-        raise RuntimeError("Visitor registration did not produce a valid session.")
-    return {
-        "session_token": visitor["session_token"],
-        "name": visitor["name"],
-        "contact": visitor["contact"],
-        "organization": visitor["organization"],
-        "visitor_role": visitor["visitor_role"],
-        "visit_count": visitor["visit_count"],
-    }
+    """Register or update a visitor and indicate whether to send a welcome."""
+    return _require_store().register(
+        _normalize_text(name),
+        _normalize_contact(contact),
+        _normalize_text(organization),
+        _normalize_text(visitor_role),
+        session_token.strip(),
+    )
 
 
 def verify_session(session_token: str) -> dict[str, Any] | None:
-    """Return a visitor profile for a valid session token."""
     if not isinstance(session_token, str) or not session_token.strip():
         return None
-    with _database() as connection:
-        row = connection.execute(
-            "SELECT * FROM visitors WHERE session_token = ?",
-            (session_token.strip(),),
-        ).fetchone()
-    return _row_to_dict(row) if row is not None else None
+    return _require_store().verify(session_token)
 
 
 def log_visitor_event(
@@ -183,30 +385,26 @@ def log_visitor_event(
     event_type: str,
     detail: str = "",
 ) -> None:
-    """Append an interaction to a visitor's event list."""
-    visitor = verify_session(session_token)
-    if visitor is None:
-        return
-
-    event = {
-        "type": event_type.strip(),
-        "detail": detail.strip(),
-        "at": _iso_now(),
-    }
-    events = visitor["events"]
-    events.append(event)
-
-    with _database() as connection:
-        connection.execute(
-            "UPDATE visitors SET events_json = ? WHERE session_token = ?",
-            (json.dumps(events, ensure_ascii=False), session_token.strip()),
-        )
+    """Compatibility helper for the original single-event endpoint."""
+    log_visitor_events(
+        session_token,
+        [
+            {
+                "event_type": event_type,
+                "event_detail": {"detail": detail},
+            }
+        ],
+    )
 
 
-def list_visitors() -> list[dict[str, Any]]:
-    """Return every visitor record in newest-first order."""
-    with _database() as connection:
-        rows = connection.execute(
-            "SELECT * FROM visitors ORDER BY last_seen_at DESC, id DESC"
-        ).fetchall()
-    return [_row_to_dict(row) for row in rows]
+def log_visitor_events(
+    session_token: str,
+    events: list[dict[str, Any]],
+) -> None:
+    """Insert a batch of events for an authenticated visitor."""
+    _require_store().log_events(session_token, events)
+
+
+def list_visitors(event_type: str | None = None) -> list[dict[str, Any]]:
+    """Return visitors newest-first with event counts and recent events."""
+    return _require_store().list_visitors(event_type)

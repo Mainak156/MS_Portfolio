@@ -117,7 +117,66 @@ Create a free NVIDIA Build account and API key at:
 
 The application uses the OpenAI-compatible NVIDIA Build endpoint, so the chat and embedding integrations can remain on the free NVIDIA Build tier without introducing paid API dependencies.
 
-### 4. Run the FastAPI server
+### 4. Configure Supabase and Resend
+
+Copy `.env.example` to `.env` and set:
+
+```dotenv
+SUPABASE_URL=https://your-project-ref.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-secret-key
+RESEND_API_KEY=re_xxxxxxxxxxxx
+MAIL_FROM=Mainak Sen <onboarding@resend.dev>
+ADMIN_KEY=change-me-secret
+LINKEDIN_URL=https://www.linkedin.com/in/techmainak001/
+PORTFOLIO_URL=https://ms-portfolio-ht7p.onrender.com/
+```
+
+The `SUPABASE_SERVICE_ROLE_KEY` is server-only and must never be exposed to the
+browser. If Supabase variables are absent in local development, the app uses
+process-local in-memory visitor storage so it can still start.
+
+Run the following schema in the Supabase SQL editor before enabling production
+visitor analytics:
+
+```sql
+create extension if not exists pgcrypto;
+
+create table if not exists public.visitors (
+  id uuid primary key default gen_random_uuid(),
+  session_token text not null unique,
+  name text not null,
+  contact text not null,
+  organization text not null,
+  visitor_role text not null,
+  visit_count integer not null default 1,
+  welcome_email_sent boolean not null default false,
+  first_seen_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now()
+);
+
+create unique index if not exists visitors_contact_idx
+  on public.visitors (contact);
+
+create table if not exists public.visitor_events (
+  id uuid primary key default gen_random_uuid(),
+  visitor_id uuid not null references public.visitors(id) on delete cascade,
+  session_token text not null,
+  event_type text not null,
+  event_detail jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists visitor_events_visitor_created_idx
+  on public.visitor_events (visitor_id, created_at desc);
+create index if not exists visitor_events_type_idx
+  on public.visitor_events (event_type, created_at desc);
+```
+
+The FastAPI app uses the service role key for server-side table access. Enable
+RLS only if you also add explicit service-role policies; the server-side client
+uses the service role key and is not exposed to browsers.
+
+### 5. Run the FastAPI server
 
 Once `app/main.py` is added, start the application with:
 
