@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     supabase_service_role_key: str = ""
     resend_api_key: str = ""
     mail_from: str = "Mainak Sen <onboarding@resend.dev>"
+    smtp_host: str = ""
+    smtp_port: int = 465
+    smtp_user: str = ""
+    smtp_pass: str = ""
+    owner_notify_email: str = "mainak1331sen@gmail.com"
     linkedin_url: str = "https://www.linkedin.com/in/techmainak001/"
     portfolio_url: str = "https://ms-portfolio-ht7p.onrender.com/"
     admin_key: str = ""

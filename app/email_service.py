@@ -1,11 +1,17 @@
-"""Transactional welcome email delivery through Resend."""
+"""Transactional welcome and owner notification email delivery."""
 
 from __future__ import annotations
 
+import asyncio
 import html
 import logging
 import random
+import re
+import smtplib
+from datetime import datetime, timezone
+from email.message import EmailMessage
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -13,6 +19,8 @@ from app.config import settings
 
 
 logger = logging.getLogger(__name__)
+
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 INSIGHTS = [
     (
@@ -97,17 +105,93 @@ def build_welcome_email(visitor: dict[str, Any]) -> tuple[str, str]:
     return html_body, text_body
 
 
-async def send_welcome_email(visitor: dict[str, Any]) -> bool:
-    """Send a welcome email without allowing delivery failures to break check-in."""
+def build_owner_notification_email(
+    visitor: dict[str, Any],
+    now: datetime | None = None,
+) -> tuple[str, str]:
+    """Return HTML and plain-text owner alert email bodies."""
+    timestamp = now or datetime.now(timezone.utc)
+    utc_timestamp = timestamp.astimezone(timezone.utc).isoformat()
+    ist_timestamp = timestamp.astimezone(ZoneInfo("Asia/Kolkata")).isoformat()
+    fields = {
+        "Name": visitor["name"],
+        "Contact/Email": visitor["contact"],
+        "Organization": visitor["organization"],
+        "Visitor Role": visitor["visitor_role"],
+        "Visit Count": str(visitor["visit_count"]),
+        "Session Token": visitor["session_token"],
+        "Timestamp (IST)": ist_timestamp,
+        "Timestamp (UTC)": utc_timestamp,
+    }
+    rows = "".join(
+        f"<tr><td style='padding:8px 0;color:#64748b;width:150px'>{html.escape(label)}</td>"
+        f"<td style='padding:8px 0;color:#0f172a'>{html.escape(value)}</td></tr>"
+        for label, value in fields.items()
+    )
+    html_body = f"""<!doctype html>
+<html><body style="margin:0;background:#f8fafc;color:#0f172a;font-family:Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px">
+<tr><td align="center"><table role="presentation" width="620" cellpadding="0" cellspacing="0" style="max-width:620px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px">
+<tr><td style="padding:24px 28px;border-bottom:1px solid #e2e8f0"><h1 style="margin:0;font-size:22px">New visitor checked in</h1></td></tr>
+<tr><td style="padding:20px 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table></td></tr>
+</table></td></tr></table>
+</body></html>"""
+    text_body = "\n".join(f"{label}: {value}" for label, value in fields.items())
+    return html_body, text_body
+
+
+def _smtp_configured() -> bool:
+    return bool(
+        settings.smtp_host.strip()
+        and settings.smtp_user.strip()
+        and settings.smtp_pass.strip()
+    )
+
+
+def _build_message(
+    recipient: str,
+    subject: str,
+    html_body: str,
+    text_body: str,
+) -> EmailMessage:
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = settings.mail_from
+    message["To"] = recipient
+    message.set_content(text_body)
+    message.add_alternative(html_body, subtype="html")
+    return message
+
+
+def _send_smtp(message: EmailMessage) -> None:
+    with smtplib.SMTP_SSL(
+        settings.smtp_host.strip(),
+        settings.smtp_port,
+        timeout=10,
+    ) as smtp:
+        smtp.login(settings.smtp_user.strip(), settings.smtp_pass)
+        smtp.send_message(message)
+
+
+async def _send_email(
+    recipient: str,
+    subject: str,
+    html_body: str,
+    text_body: str,
+) -> bool:
+    message = _build_message(recipient, subject, html_body, text_body)
+    if _smtp_configured():
+        await asyncio.to_thread(_send_smtp, message)
+        return True
+
     if not settings.resend_api_key.strip():
-        logger.warning("RESEND_API_KEY is not configured; welcome email skipped.")
+        logger.warning("Email delivery is not configured; email skipped.")
         return False
 
-    html_body, text_body = build_welcome_email(visitor)
     payload = {
         "from": settings.mail_from,
-        "to": [visitor["contact"]],
-        "subject": f"Your MAINAK.STORE pass is verified, {visitor['name']}",
+        "to": [recipient],
+        "subject": subject,
         "html": html_body,
         "text": text_body,
     }
@@ -124,5 +208,38 @@ async def send_welcome_email(visitor: dict[str, Any]) -> bool:
             response.raise_for_status()
         return True
     except Exception:
+        logger.exception("Resend email delivery failed for %s.", recipient)
+        return False
+
+
+async def send_welcome_email(visitor: dict[str, Any]) -> bool:
+    """Send a visitor welcome email without blocking check-in."""
+    if not EMAIL_PATTERN.fullmatch(visitor["contact"]):
+        return False
+    html_body, text_body = build_welcome_email(visitor)
+    try:
+        return await _send_email(
+            visitor["contact"],
+            f"Your MAINAK.STORE pass is verified, {visitor['name']}",
+            html_body,
+            text_body,
+        )
+    except Exception:
         logger.exception("Welcome email delivery failed for %s.", visitor["contact"])
+        return False
+
+
+async def send_owner_notification_email(visitor: dict[str, Any]) -> bool:
+    """Send an owner alert without blocking check-in."""
+    recipient = settings.owner_notify_email.strip() or "mainak1331sen@gmail.com"
+    html_body, text_body = build_owner_notification_email(visitor)
+    try:
+        return await _send_email(
+            recipient,
+            f"New visitor check-in: {visitor['name']}",
+            html_body,
+            text_body,
+        )
+    except Exception:
+        logger.exception("Owner notification delivery failed for %s.", recipient)
         return False

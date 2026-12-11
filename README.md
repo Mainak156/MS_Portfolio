@@ -117,7 +117,7 @@ Create a free NVIDIA Build account and API key at:
 
 The application uses the OpenAI-compatible NVIDIA Build endpoint, so the chat and embedding integrations can remain on the free NVIDIA Build tier without introducing paid API dependencies.
 
-### 4. Configure Supabase and Resend
+### 4. Configure Supabase and Email
 
 Copy `.env.example` to `.env` and set:
 
@@ -126,6 +126,11 @@ SUPABASE_URL=https://your-project-ref.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-secret-key
 RESEND_API_KEY=re_xxxxxxxxxxxx
 MAIL_FROM=Mainak Sen <onboarding@resend.dev>
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_USER=mainak1331sen@gmail.com
+SMTP_PASS=your16charapppassword
+OWNER_NOTIFY_EMAIL=mainak1331sen@gmail.com
 ADMIN_KEY=change-me-secret
 LINKEDIN_URL=https://www.linkedin.com/in/techmainak001/
 PORTFOLIO_URL=https://ms-portfolio-ht7p.onrender.com/
@@ -134,6 +139,13 @@ PORTFOLIO_URL=https://ms-portfolio-ht7p.onrender.com/
 The `SUPABASE_SERVICE_ROLE_KEY` is server-only and must never be exposed to the
 browser. If Supabase variables are absent in local development, the app uses
 process-local in-memory visitor storage so it can still start.
+
+Gmail SMTP is used whenever `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS` are
+configured. Use a Gmail app password for `SMTP_PASS`; the app connects with
+`smtplib.SMTP_SSL` on port 465. `RESEND_API_KEY` remains an optional fallback
+when Gmail SMTP is not configured. Every visitor check-in sends an owner alert
+to `OWNER_NOTIFY_EMAIL` (default `mainak1331sen@gmail.com`) and, for valid
+email contacts, a visitor welcome email.
 
 Run the following schema in the Supabase SQL editor before enabling production
 visitor analytics:

@@ -8,7 +8,7 @@ from app.models import ProfileData
 
 
 class VisitorEndpointIntegrationTests(TestCase):
-    def test_login_runs_welcome_email_in_background(self) -> None:
+    def test_visitors_endpoint_runs_welcome_and_owner_emails_in_background(self) -> None:
         profile = ProfileData(
             name="Test",
             headline="Engineer",
@@ -39,6 +39,7 @@ class VisitorEndpointIntegrationTests(TestCase):
             "_welcome_email_needed": True,
         }
         email_task = AsyncMock(return_value=True)
+        owner_email_task = AsyncMock(return_value=True)
 
         with (
             patch("app.main.init_visitor_db"),
@@ -49,10 +50,11 @@ class VisitorEndpointIntegrationTests(TestCase):
                 return_value=visitor,
             ),
             patch("app.main.send_welcome_email", email_task),
+            patch("app.main.send_owner_notification_email", owner_email_task),
         ):
             with TestClient(app) as client:
                 response = client.post(
-                    "/api/visitor/login",
+                    "/api/visitors",
                     json={
                         "name": "Mainak",
                         "contact": "mainak@example.com",
@@ -64,3 +66,4 @@ class VisitorEndpointIntegrationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["session_token"], "session-token")
         email_task.assert_awaited_once()
+        owner_email_task.assert_awaited_once()

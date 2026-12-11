@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -18,6 +19,8 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
 
 def _iso_now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -32,7 +35,7 @@ def _normalize_contact(contact: str) -> str:
 
 
 def _is_valid_email(contact: str) -> bool:
-    return "@" in contact
+    return EMAIL_PATTERN.fullmatch(contact) is not None
 
 
 class _MemoryVisitorStore:
@@ -54,10 +57,6 @@ class _MemoryVisitorStore:
                 visitor
                 for visitor in self.visitors.values()
                 if visitor["contact"] == contact
-                or (
-                    session_token
-                    and visitor["session_token"] == session_token
-                )
             ),
             None,
         )
@@ -78,8 +77,11 @@ class _MemoryVisitorStore:
             self.visitors[session_token] = visitor
         else:
             visitor = existing
+            previous_session_token = visitor["session_token"]
+            session_token = str(uuid.uuid4())
             visitor.update(
                 {
+                    "session_token": session_token,
                     "name": name,
                     "contact": contact,
                     "organization": organization,
@@ -88,10 +90,10 @@ class _MemoryVisitorStore:
                     "last_seen_at": now,
                 }
             )
+            self.visitors.pop(previous_session_token, None)
+            self.visitors[session_token] = visitor
 
-        should_send_welcome = (
-            _is_valid_email(contact) and not visitor["welcome_email_sent"]
-        )
+        should_send_welcome = _is_valid_email(contact)
         if should_send_welcome:
             visitor["welcome_email_sent"] = True
         return {
@@ -185,18 +187,10 @@ class _SupabaseVisitorStore:
             .execute()
         )
         existing = (response.data or [None])[0]
-        if existing is None and session_token:
-            response = (
-                self._visitor_query()
-                .select("*")
-                .eq("session_token", session_token)
-                .limit(1)
-                .execute()
-            )
-            existing = (response.data or [None])[0]
         if existing is not None:
             visit_count = int(existing.get("visit_count", 1)) + 1
             update = {
+                "session_token": str(uuid.uuid4()),
                 "name": name,
                 "contact": contact,
                 "organization": organization,
@@ -227,10 +221,7 @@ class _SupabaseVisitorStore:
             response = self._visitor_query().insert(visitor).execute()
             visitor = (response.data or [visitor])[0]
 
-        should_send_welcome = (
-            _is_valid_email(contact)
-            and not bool(visitor.get("welcome_email_sent", False))
-        )
+        should_send_welcome = _is_valid_email(contact)
         if should_send_welcome:
             response = (
                 self._visitor_query()

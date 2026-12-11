@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 from unittest import TestCase
 
-from app.visitor_store import _SupabaseVisitorStore
+from app.visitor_store import _MemoryVisitorStore, _SupabaseVisitorStore
 
 
 class FakeVisitorsTable:
@@ -53,6 +53,7 @@ class FakeVisitorsTable:
                 **self.payload,
             }
             self.inserted.append(inserted)
+            self.existing = inserted
             return SimpleNamespace(data=[inserted])
         updated = {
             **(self.existing or {}),
@@ -90,7 +91,7 @@ class VisitorStoreTests(TestCase):
         self.assertTrue(visitor["welcome_email_sent"])
         self.assertTrue(visitor["_welcome_email_needed"])
 
-    def test_existing_session_token_matches_when_contact_changes(self) -> None:
+    def test_existing_session_token_is_replaced_when_contact_changes(self) -> None:
         existing = {
             "id": "visitor-id",
             "session_token": "existing-token",
@@ -113,9 +114,9 @@ class VisitorStoreTests(TestCase):
             session_token="existing-token",
         )
 
-        self.assertEqual(visitor["visit_count"], 3)
+        self.assertEqual(visitor["visit_count"], 1)
         self.assertEqual(visitor["contact"], "new@example.com")
-        self.assertEqual(visitor["session_token"], "existing-token")
+        self.assertNotEqual(visitor["session_token"], "existing-token")
 
     def test_existing_visitor_increments_count_and_sends_if_not_sent(self) -> None:
         existing = {
@@ -141,5 +142,26 @@ class VisitorStoreTests(TestCase):
 
         self.assertEqual(visitor["visit_count"], 4)
         self.assertEqual(visitor["name"], "New Name")
-        self.assertEqual(visitor["session_token"], "existing-token")
+        self.assertNotEqual(visitor["session_token"], "existing-token")
         self.assertTrue(visitor["_welcome_email_needed"])
+
+    def test_memory_store_issues_a_new_token_for_every_check_in(self) -> None:
+        store = _MemoryVisitorStore()
+        first = store.register(
+            "Mainak",
+            "mainak@example.com",
+            "SRMIST",
+            "Tech Recruiter",
+        )
+        second = store.register(
+            "Mainak",
+            "mainak@example.com",
+            "SRMIST",
+            "Tech Recruiter",
+            session_token=first["session_token"],
+        )
+
+        self.assertNotEqual(first["session_token"], second["session_token"])
+        self.assertEqual(second["visit_count"], 2)
+        self.assertIsNotNone(store.verify(second["session_token"]))
+        self.assertIsNone(store.verify(first["session_token"]))

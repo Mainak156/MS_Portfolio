@@ -21,7 +21,10 @@ from starlette.concurrency import iterate_in_threadpool
 from app.config import settings
 from app.catalog_search import filter_catalog
 from app.data_loader import get_profile_data
-from app.email_service import send_welcome_email
+from app.email_service import (
+    send_owner_notification_email,
+    send_welcome_email,
+)
 from app.models import ArchiveEntry, CatalogItem, ProfileData
 from app.pdf_export import generate_tailored_pdf
 from app.rag_engine import PortfolioRAGEngine
@@ -180,6 +183,7 @@ def _request_is_https(request: Request) -> bool:
     return request.url.scheme == "https" or forwarded_proto == "https"
 
 
+@app.post("/api/visitors")
 @app.post("/api/visitor/login")
 async def visitor_login(
     request: Request,
@@ -196,6 +200,7 @@ async def visitor_login(
     send_welcome = visitor.pop("_welcome_email_needed", False)
     if send_welcome:
         background_tasks.add_task(send_welcome_email, visitor)
+    background_tasks.add_task(send_owner_notification_email, visitor)
     response = JSONResponse(
         {
             "visitor": {

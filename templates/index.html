@@ -394,6 +394,7 @@
 
   <script src="/static/search.js"></script>
   <script src="/static/telemetry.js"></script>
+  <script src="/static/session.js"></script>
   <script>
     const catalogItems = [
       {% for item in featured_items + secondary_items + education_items %}
@@ -611,6 +612,12 @@
       catch (_) { return fallback; }
     };
     const writeStorage = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+    const clearBrowserStorage = () =>
+      PortfolioSession.clearBrowserStorage(
+        window.localStorage,
+        window.sessionStorage
+      );
+    clearBrowserStorage();
     async function apiFetch(path, options = {}) {
       try {
         return await fetch(path, {
@@ -950,6 +957,7 @@
     setPersona();
 
     const chatMessages = document.getElementById('chat-messages');
+    const initialChatMarkup = chatMessages.innerHTML;
     function appendMessage(role, text) {
       const message = document.createElement('div');
       message.className = role === 'user' ? 'user-message' : 'assistant-message';
@@ -1364,6 +1372,7 @@
       updatePassPreview();
     }
     function openGate() {
+      resetClientState();
       gate.hidden = false;
       gate.setAttribute('aria-hidden', 'false');
       gate.setAttribute('aria-busy', 'false');
@@ -1373,16 +1382,15 @@
       gate.classList.remove('is-unlocked');
       gateCard.classList.remove('is-verifying');
       document.body.classList.add('no-scroll');
-      const pass = readStorage('mainak-visitor-pass', {});
-      if (pass.name) document.getElementById('visitor-name').value = pass.name;
-      if (pass.contact) document.getElementById('visitor-contact').value = pass.contact;
-      if (pass.organization) document.getElementById('visitor-organization').value = pass.organization;
-      selectVisitorRole(pass.visitor_role || 'Tech Recruiter');
       updatePassPreview();
       requestAnimationFrame(() => gate.classList.add('is-open'));
       window.setTimeout(() => document.getElementById('visitor-name').focus(), 120);
     }
-    document.getElementById('visitor-open').addEventListener('click', openGate);
+    function switchVisitor() {
+      clearBrowserStorage();
+      window.location.reload();
+    }
+    document.getElementById('visitor-open').addEventListener('click', switchVisitor);
     document.querySelectorAll('[data-preset]').forEach(button =>
       button.addEventListener('click', () => {
         selectVisitorRole(button.dataset.preset);
@@ -1411,6 +1419,7 @@
         await wait(reducedMotion.matches ? 0 : 180);
         gate.classList.add('is-dissolving');
         await wait(reducedMotion.matches ? 0 : 600);
+        resetClientState();
         savePass(pass);
       } catch (error) {
         gateCard.classList.remove('is-verifying');
@@ -1421,32 +1430,32 @@
       }
     });
 
-    async function initializeVisitor() {
-      const savedPass = readStorage('mainak-visitor-pass', null);
-      const headers = {};
-      if (savedPass?.session_token) {
-        headers['X-Visitor-Token'] = savedPass.session_token;
-      }
-      const response = await apiFetch('/api/visitor/me', {
-        headers,
-        credentials: 'same-origin'
+    function resetClientState() {
+      PortfolioSession.resetSessionState({
+        clearStorage: clearBrowserStorage,
+        resetShortlist: () => {
+          shortlist = [];
+          setShortlistButtons();
+        },
+        resetChat: () => {
+          chatHistory = [];
+          chatMessages.innerHTML = initialChatMarkup;
+          document.getElementById('chat-input').value = '';
+        },
+        resetSearch: () => {
+          const input = document.getElementById('store-search');
+          input.value = '';
+          document.getElementById('search-clear').hidden = true;
+          setActiveDomain('All Domains');
+        },
+        resetForm: () => {
+          visitorForm.reset();
+          selectVisitorRole('Tech Recruiter');
+          updatePassPreview();
+        }
       });
-      const data = await parseJsonResponse(
-        response,
-        'Visitor session check returned an invalid response.'
-      );
-      if (response.ok && data.authenticated) {
-        savePass(data.visitor);
-      } else {
-        openGate();
-      }
     }
-    initializeVisitor().catch(error => {
-      console.error('Visitor session check failed:', error);
-      openGate();
-      document.getElementById('visitor-gate-status').textContent =
-        error.message || 'Unable to verify your visitor session.';
-    });
+    openGate();
     setShortlistButtons();
   </script>
 </body>
