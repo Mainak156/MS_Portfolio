@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Mainak Sen's engineering life, presented as a curated AI and systems storefront.">
   <title>Mainak Sen — Log Into My Life</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0F17'/%3E%3Cpath d='M14 45V19h7l11 15 11-15h7v26h-8V31L32 44 22 31v14z' fill='%23F59E0B'/%3E%3C/svg%3E">
@@ -333,11 +333,20 @@
     </div>
   </div>
 
-  <div id="visitor-gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-hidden="false">
+  <div id="visitor-gate" class="gate is-loading" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-hidden="false" aria-busy="true">
     <div id="visitor-pass" class="gate-card">
       <div class="pass-glare" aria-hidden="true"></div>
       <div class="pass-grid" aria-hidden="true"></div>
       <div class="pass-surface">
+        <div id="visitor-loading" class="visitor-loading" role="status" aria-live="polite">
+          <div class="visitor-loading-card">
+            <strong>Warming up the storefront…</strong>
+            <span>Checking your visitor session</span>
+            <div class="visitor-loading-bars" aria-hidden="true">
+              <i></i><i></i><i></i>
+            </div>
+          </div>
+        </div>
         <div class="pass-preview-header">
           <div class="gate-brand"><span>MS</span><small>MAINAK.STORE</small></div>
           <span class="pass-preview-chip"><i></i> PASS PREVIEW</span>
@@ -1106,6 +1115,9 @@
       event.preventDefault();
       const button = document.getElementById('download-pdf');
       const status = document.getElementById('checkout-status');
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const fallbackWindow = isIOS ? window.open('', '_blank') : null;
       button.disabled = true;
       button.textContent = 'Generating Tailored Brief…';
       status.textContent = '';
@@ -1130,13 +1142,27 @@
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
+        link.rel = 'noopener';
         const disposition = response.headers.get('Content-Disposition') || '';
         const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
         link.download = filenameMatch?.[1] || 'Mainak_Sen_Tailored_Brief.pdf';
-        link.click();
-        URL.revokeObjectURL(url);
-        status.textContent = 'Brief downloaded.';
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        if (fallbackWindow) {
+          fallbackWindow.opener = null;
+          fallbackWindow.location.href = url;
+          status.textContent = 'Brief opened in a new tab.';
+        } else {
+          link.click();
+          status.textContent = 'Brief downloaded.';
+        }
+        link.remove();
+        window.setTimeout(
+          () => URL.revokeObjectURL(url),
+          fallbackWindow ? 60000 : 1000
+        );
       } catch (error) {
+        fallbackWindow?.close();
         status.textContent = error.message;
       } finally {
         button.disabled = false;
@@ -1260,6 +1286,8 @@
     function openGate() {
       gate.hidden = false;
       gate.setAttribute('aria-hidden', 'false');
+      gate.setAttribute('aria-busy', 'false');
+      gate.classList.remove('is-loading');
       gate.style.pointerEvents = 'auto';
       gate.classList.remove('is-dissolving');
       gate.classList.remove('is-unlocked');
